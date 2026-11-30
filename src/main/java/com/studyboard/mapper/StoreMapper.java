@@ -50,6 +50,23 @@ public interface StoreMapper {
             "ON DUPLICATE KEY UPDATE turns = VALUES(turns), updated_at = #{at}")
     void putLessonChat(@Param("n") int n, @Param("turns") String turns, @Param("at") LocalDateTime at);
 
+    @Select("SELECT turns FROM ai_chat WHERE id = #{id}")
+    String getAiChatTurns(String id);
+
+    @Select("SELECT updated_at FROM ai_chat WHERE id = #{id}")
+    LocalDateTime getAiChatTime(String id);
+
+    @Insert("INSERT INTO ai_chat (id, turns, updated_at) VALUES (#{id}, #{turns}, #{at}) " +
+            "ON DUPLICATE KEY UPDATE turns = VALUES(turns), updated_at = #{at}")
+    void putAiChat(@Param("id") String id, @Param("turns") String turns, @Param("at") LocalDateTime at);
+
+    // ---- 给 AI 查历史 ----
+    @Select("SELECT qid, turns, updated_at FROM quiz_chat WHERE updated_at >= #{from} AND updated_at < #{to} ORDER BY updated_at")
+    List<QuizChat> quizChatsBetween(@Param("from") LocalDateTime from, @Param("to") LocalDateTime to);
+
+    @Select("SELECT n, turns, updated_at FROM lesson_chat WHERE updated_at >= #{from} AND updated_at < #{to} ORDER BY updated_at")
+    List<LessonChat> lessonChatsBetween(@Param("from") LocalDateTime from, @Param("to") LocalDateTime to);
+
     // ---- 动手勾选 ----
     @Select("SELECT n, done_items, updated_at FROM lesson_hands ORDER BY n")
     List<LessonHands> listHands();

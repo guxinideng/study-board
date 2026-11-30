@@ -24,7 +24,7 @@ import java.util.stream.Stream;
  */
 @Service
 public class DeepSeekChat {
-    private static final int MAX_ROUNDS = 6;
+    private static final int MAX_ROUNDS = 8;
 
     /** 往网页推送事件的回调 */
     public interface Sink {

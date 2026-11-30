@@ -103,7 +103,7 @@ for r in chats:
 if parsed:
     L.append("## 当天动过的对话")
     for kind, key, turns in parsed:
-        L.append(f"### {lesson(key) if kind == 'L' else '题 ' + key}")
+        L.append(f"### {lesson(key) if kind == 'L' else 'AI 页' if kind == 'A' else '题 ' + key}")
         for t in turns:
             who = "我" if t.get("role") == "user" else "AI"
             L.append(f"- **{who}**：{one_line(str(t.get('content', '')), 300 if who == 'AI' else 600)}")
@@ -118,7 +118,7 @@ if notes:
 if ev:
     L.append("## 时间线")
     names = {"open": "打开", "show": "切回", "hide": "切走", "lesson": "看课", "qpage": "看题", "flip": "翻答案",
-             "ask": "问 AI", "check": "打卡", "redate": "改日期", "uncheck": "取消打卡", "hand": "打勾", "unhand": "取消打勾"}
+             "ask": "问 AI", "check": "打卡", "redate": "改日期", "uncheck": "取消打卡", "hand": "打勾", "unhand": "取消打勾", "note": "记笔记"}
     for e in ev:
         if e[1] in ("show", "hide"):
             continue

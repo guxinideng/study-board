@@ -25,7 +25,7 @@ public class StoreService {
     private static final Pattern QID = Pattern.compile("[a-z]{1,3}\\d{1,3}");
     private static final Pattern EV_ID = Pattern.compile("[A-Za-z0-9_-]{1,40}");
     private static final Set<String> KINDS = Set.of("open", "show", "hide", "lesson", "qpage", "flip", "ask",
-            "check", "redate", "uncheck", "hand", "unhand");
+            "check", "redate", "uncheck", "hand", "unhand", "note");
     private static final int MAX_TURNS = 40;
     private static final int MAX_CHAT_CHARS = 200_000;
     private static final int MAX_NOTE_CHARS = 20_000;
@@ -76,6 +76,10 @@ public class StoreService {
                 LessonChat c = store.getLessonChat(lesson(id));
                 return c == null ? null : chatJson(c.turns(), c.updatedAt());
             }
+            case "aichat" -> {
+                String t = store.getAiChatTurns(aiId(id));
+                return t == null ? null : chatJson(t, store.getAiChatTime(id));
+            }
             default -> {
                 return list(col).get(id);
             }
@@ -95,6 +99,7 @@ public class StoreService {
             case "qnote" -> store.putNote(qid(id), text(d, "text", MAX_NOTE_CHARS), now());
             case "qchat" -> store.putQuizChat(qid(id), turns(d), now());
             case "lchat" -> store.putLessonChat(lesson(id), turns(d), now());
+            case "aichat" -> store.putAiChat(aiId(id), turns(d), now());
             case "hands" -> {
                 StringJoiner j = new StringJoiner(",");
                 d.path("done").forEach(x -> {
@@ -171,6 +176,14 @@ public class StoreService {
             }
             ObjectNode o = keep.addObject().put("role", role).put("content", x.get("content").asText());
             if (x.path("show").isTextual()) o.put("show", x.get("show").asText());
+            if (x.path("acts").isArray()) { // AI 这一轮改过什么
+                ArrayNode a = o.putArray("acts");
+                x.get("acts").forEach(v -> { if (a.size() < 20 && v.isTextual()) a.add(v.asText()); });
+            }
+            if (x.path("lessons").isArray()) { // 回答里提到的课，网页上显示成小卡片
+                ArrayNode a = o.putArray("lessons");
+                x.get("lessons").forEach(v -> { if (a.size() < 8) a.add(lesson(v.asText())); });
+            }
         }
         String s = keep.toString();
         if (s.length() > MAX_CHAT_CHARS) throw new IllegalArgumentException("对话太长了");
@@ -190,6 +203,11 @@ public class StoreService {
         } catch (NumberFormatException ignored) {
         }
         throw new IllegalArgumentException("没有第 " + id + " 节");
+    }
+
+    private static String aiId(String id) {
+        if (!"main".equals(id)) throw new IllegalArgumentException("没有这个对话");
+        return id;
     }
 
     private static String qid(String id) {

@@ -28,7 +28,7 @@ for D in "$(TZ=Asia/Shanghai date -d yesterday +%F)" "$TODAY"; do
   q "SELECT d.n, l.title FROM lesson_done d JOIN lesson l ON l.n = d.n WHERE d.done_date = '$D' ORDER BY d.n" > "$TMP/done.tsv"
   q "SELECT qid, n, HEX(question), seen FROM quiz_day WHERE quiz_date = '$D'" > "$TMP/quiz.tsv"
   q "SELECT DATE_FORMAT(ev_time, '%H:%i'), kind, COALESCE(n, ''), COALESCE(qid, ''), HEX(COALESCE(detail, '')) FROM event_log WHERE ev_date = '$D' ORDER BY ev_time, id" > "$TMP/ev.tsv"
-  q "SELECT 'L', n, HEX(turns) FROM lesson_chat WHERE DATE(updated_at) = '$D' UNION ALL SELECT 'Q', qid, HEX(turns) FROM quiz_chat WHERE DATE(updated_at) = '$D'" > "$TMP/chat.tsv"
+  q "SELECT 'L', n, HEX(turns) FROM lesson_chat WHERE DATE(updated_at) = '$D' UNION ALL SELECT 'Q', qid, HEX(turns) FROM quiz_chat WHERE DATE(updated_at) = '$D' UNION ALL SELECT 'A', id, HEX(turns) FROM ai_chat WHERE DATE(updated_at) = '$D'" > "$TMP/chat.tsv"
   q "SELECT qid, HEX(note) FROM quiz_note WHERE DATE(updated_at) = '$D' ORDER BY qid" > "$TMP/note.tsv"
   python3 "$REPO/deploy/daily_render.py" "$D" "$TMP" "$OUT/daily/$D.md"
 done

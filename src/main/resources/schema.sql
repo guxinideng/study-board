@@ -47,6 +47,13 @@ CREATE TABLE IF NOT EXISTS lesson_chat (
     updated_at DATETIME   NOT NULL
 );
 
+-- “AI”页面的对话
+CREATE TABLE IF NOT EXISTS ai_chat (
+    id         VARCHAR(16) NOT NULL PRIMARY KEY,
+    turns      MEDIUMTEXT  NOT NULL,
+    updated_at DATETIME    NOT NULL
+);
+
 -- 详情页里“动手”勾上了哪几条
 CREATE TABLE IF NOT EXISTS lesson_hands (
     n          INT          NOT NULL PRIMARY KEY,

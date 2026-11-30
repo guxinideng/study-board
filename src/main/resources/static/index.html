@@ -374,6 +374,22 @@ h1{font-family:var(--serif);font-weight:700;font-size:30px;line-height:1.2;margi
 .aiin button:disabled{opacity:.3;cursor:default}
 .aiin button svg{width:15px;height:15px}
 [hidden]{display:none!important}
+body:has(#aipage.on) .toast{bottom:auto;top:calc(64px + env(safe-area-inset-top,0px));left:50%}
+.ai-title{flex:1;margin:0;text-align:center;font-family:var(--serif);font-size:18px}
+.ai-clear{border:0;background:none;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;padding:8px 2px;min-width:38px}
+.ai-note{flex:none;max-width:728px;width:calc(100% - 32px);box-sizing:border-box;margin:4px auto 0;padding:9px 14px;border-radius:10px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--week);font-size:13px;line-height:1.6}
+.ai-note[hidden]{display:none}
+.ai-body{flex:1;min-height:0;display:flex;justify-content:center;padding:8px max(16px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.ai-body .ask{flex:1;max-width:760px;min-height:0;border-top:0;margin:0;padding:0}
+.ai-body .ask>h4{display:none}
+.ai-body .ask .log{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;gap:14px;padding:6px 2px}
+.ai-body .ask .log:empty{display:flex}
+.ai-body .ask .log:empty::before{content:"问进度、讲某一节、考你一题，或者让它帮你打卡、记笔记。";margin:auto;text-align:center;color:var(--faint);font-size:14px;max-width:22em;line-height:1.8}
+.ai-body .ask .ans{background:var(--paper);box-shadow:inset 0 0 0 1px var(--rule);border-radius:14px 14px 14px 4px;padding:10px 14px;align-self:flex-start;max-width:100%;box-sizing:border-box}
+.ai-card{display:flex;justify-content:space-between;align-items:center;gap:12px;align-self:flex-start;max-width:100%;text-align:left;border:0;border-radius:10px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--accent-2);padding:9px 13px;font:inherit;font-size:14px;color:var(--ink);cursor:pointer}
+.ai-card small{color:var(--accent);white-space:nowrap;font-size:12px}
+.ai-act{align-self:flex-start;margin:0;font-size:12px;color:var(--accent);font-weight:600}
+.ai-act::before{content:"✓ "}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:30;background:var(--ink);color:var(--paper);border-radius:10px;padding:11px 16px;display:flex;gap:18px;align-items:center;font-size:14px;max-width:calc(100% - 32px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .toast button{background:none;border:0;color:var(--week);font-weight:600;cursor:pointer;padding:0}
 
@@ -453,7 +469,7 @@ h1{font-family:var(--serif);font-weight:700;font-size:30px;line-height:1.2;margi
   </section>
 
   <div class="bar">
-    <div class="seg" role="group" aria-label="显示方式"><button type="button" id="vGrid" aria-pressed="true">格子</button><button type="button" id="vList" aria-pressed="false">列表</button></div>
+    <div class="seg" role="group" aria-label="显示方式"><button type="button" id="vGrid" aria-pressed="true">格子</button><button type="button" id="vList" aria-pressed="false">列表</button><button type="button" id="vAI" aria-haspopup="dialog">AI</button></div>
   </div>
 
   <main id="board"></main>
@@ -462,6 +478,11 @@ h1{font-family:var(--serif);font-weight:700;font-size:30px;line-height:1.2;margi
 <div class="qpage" id="qpage" role="dialog" aria-modal="true" aria-label="每日一题" tabindex="-1" hidden>
   <div class="qp-bar"><button class="qp-back" type="button" id="qpBack" aria-label="返回"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg></button></div>
   <div class="qp-body" id="qpBody"></div>
+</div>
+<div class="qpage aipage" id="aipage" role="dialog" aria-modal="true" aria-label="AI" tabindex="-1" hidden>
+  <div class="qp-bar"><button class="qp-back" type="button" id="aiBack" aria-label="返回"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg></button><h2 class="ai-title">AI</h2><button class="ai-clear" type="button" id="aiClear">清空对话</button></div>
+  <p class="ai-note" id="aiNote" hidden></p>
+  <div class="ai-body" id="aiBody"></div>
 </div>
 <div class="scrim" id="scrim" hidden></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT" tabindex="-1" hidden>
@@ -563,7 +584,7 @@ h1{font-family:var(--serif);font-weight:700;font-size:30px;line-height:1.2;margi
 
   // 问 AI：后端一行一个 JSON，text 新生成的字 / tool 它改了打卡数据 / error / done
   const HINT = {bad_key:"服务器上的 DeepSeek key 不对。", no_balance:"DeepSeek 余额不够了。", rate_limited:"问得太密了，过一会儿再问。"};
-  async function sample(input, {signal, onText} = {}){
+  async function sample(input, {signal, onText, onTool} = {}){
     const [rules, ...rest] = input;
     let r;
     try { r = await fetch("/api/ai/chat", {method:"POST", credentials:"same-origin", signal, headers:{"Content-Type":"application/json"}, body:JSON.stringify({context:rules.content, messages:rest})}); }
@@ -576,7 +597,7 @@ h1{font-family:var(--serif);font-weight:700;font-size:30px;line-height:1.2;margi
     const line = l => {
       if (!l.trim()) return; let ev; try { ev = JSON.parse(l); } catch(e){ return; }
       if (ev.type === "text"){ text += ev.text; onText && onText({text, delta:ev.text}); }
-      else if (ev.type === "tool"){ if (ev.changed) changed = true; if (text && !text.endsWith("\n\n")) text += "\n\n"; }
+      else if (ev.type === "tool"){ if (ev.changed) changed = true; onTool && onTool(ev); if (text && !text.endsWith("\n\n")) text += "\n\n"; }
       else if (ev.type === "error") fail = ev.code || "upstream";
       else if (ev.type === "done") fin = true;
     };
@@ -584,7 +605,7 @@ h1{font-family:var(--serif);font-weight:700;font-size:30px;line-height:1.2;margi
       for (;;){ const {value, done:end} = await rd.read(); if (end) break; buf += dec.decode(value, {stream:true}); const parts = buf.split("\n"); buf = parts.pop(); parts.forEach(line); }
       line(buf + dec.decode());
     } catch(e){ throw {code: signal && signal.aborted ? "cancelled" : "network", text}; }
-    finally { if (changed){ fetchCol("lessons"); fetchCol("settings"); } }
+    finally { if (changed) refetchAll(); }   // AI 能改打卡、目标、打勾、笔记、每日一题，改过就全部重读
     if (fail || !fin) throw {code: fail === "rate_limited" ? "rate_limited" : "upstream", hint: HINT[fail], text: text.trim()};
     return {text: text.trim(), truncated:false};
   }
@@ -593,6 +614,7 @@ h1{font-family:var(--serif);font-weight:700;font-size:30px;line-height:1.2;margi
   window.boardApi = {use: async name => {
     if (name === "db"){ if (gateWait) await gateWait; else { try { await call("GET", "/api/store/settings"); } catch(e){} if (gateWait) await gateWait; } return db; }
     if (name === "sample") return sample;
+    if (name === "aiStatus") return () => call("GET", "/api/ai/status");
     if (name === "user") return user;
     return null;
   }};
@@ -1351,7 +1373,7 @@ $("nBtn").onclick = () => {
 
 let lastFocus=null;
 // ---- 问 AI：每节课一段对话，存在 lchat/<节号>；每日一题的存在 qchat/<题号> ----
-let sample = null, aiOff = false, curN = 0;
+let sample = null, aiStatus = null, aiOff = false, curN = 0;
 const convos = new Map();
 const convo = n => { if (!convos.has(n)) convos.set(n, {turns:[], busy:false, ctl:null, partial:"", err:""}); return convos.get(n); };
 const ICON_SEND = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg>';
@@ -1364,22 +1386,16 @@ function richText(t){
   });
   return w;
 }
-function aiRules(n){
-  const x = g(n), {p,m} = moduleOf(n);
-  const L = ["你在帮一个软件工程专业的大学生自学 Java 后端。他在看黑马程序员的 JavaWeb 课程，目标是找后端实习。",
-    `他现在看的是第 ${n} 节「${CAT[n-1][0]}」，属于「${p.name} · ${m[0]}」。`];
-  if (x){
-    L.push(`这节的定位：${lvTxt(x)}。原因：${x.why}`);
-    if (x.tip) L.push("学法提示：\n" + x.tip);
-    const qs = x.qs.map(id => QS[id]).filter(Boolean);
-    if (qs.length) L.push("这节关联的面试题：\n" + qs.map(q => `- ${q[0]}\n  参考答法：${q[1]}`).join("\n"));
-  } else if (OLDQ[n]){
-    L.push("这节关联的面试题：\n" + OLDQ[n].map(id => QS[id]).map(q => `- ${q[0]}\n  参考答法：${q[1]}`).join("\n"));
-  }
-  L.push("回答要求：用中文，先给结论再补必要解释，默认 200 字以内，他要求展开时再展开。需要代码时给最短能跑的片段，放进 ``` 代码块。不用标题、加粗和表格。不确定就直说不确定。他让你考他时，一次只出一道题，先不给答案，等他答完再批改，指出漏了什么、面试里怎么说更好。");
-  return L.join("\n\n");
+const AI_CHIPS = [["讲清这节","用最简单的话讲清这节在讲什么，核心要记住哪几点。"],["考我一题","出一道和这节相关的面试题考我，先别给答案。"],["项目里怎么用","这节内容在真实项目里一般怎么用？举个具体例子。"],["我最近学得怎么样","查一下我最近 7 天的学习记录，说说进度怎么样、该复习什么。"]];
+const NO_KEY = "服务器上还没填 DeepSeek API key，AI 暂时回答不了。填好并重启服务后就能用。";
+const slim = ({role, content, show, lessons, acts}) => Object.assign({role, content}, show && show !== content ? {show} : {}, lessons ? {lessons} : {}, acts ? {acts} : {});
+function lessonCard(n){
+  const b = el("button","ai-card"); b.type = "button";
+  b.append(el("span",null,`第 ${n} 节 ${CAT[n-1][0]}`), el("small",null,"看详情"));
+  // 先关 AI 页（它占着一条历史记录），关完再开详情
+  b.onclick = () => { closeAi(); setTimeout(() => openSheet(n), 260); };
+  return b;
 }
-const AI_CHIPS = [["讲清这节","用最简单的话讲清这节在讲什么，核心要记住哪几点。"],["考我一题","出一道和这节相关的面试题考我，先别给答案。"],["项目里怎么用","这节内容在真实项目里一般怎么用？举个具体例子。"]];
 const panels = new Map();
 const livePanel = key => { const P = panels.get(key); return P && P.box.isConnected ? P : null; };
 function askSec(key, o){
@@ -1400,13 +1416,19 @@ function askSec(key, o){
 }
 function paintAsk(key){
   const P = livePanel(key); if (!P) return;
-  if (aiOff){ P.box.remove(); return; }
+  if (aiOff && key !== "A"){ P.box.remove(); return; }
   const c = convo(key); P.log.textContent = "";
-  c.turns.forEach(t => P.log.append(t.role === "user" ? el("div","me",t.show || t.content) : richText(t.content)));
+  c.turns.forEach(t => {
+    if (t.role === "user"){ P.log.append(el("div","me",t.show || t.content)); return; }
+    (t.lessons || []).forEach(n => P.log.append(lessonCard(n)));
+    (t.acts || []).forEach(a => P.log.append(el("p","ai-act",a)));
+    if (t.content) P.log.append(richText(t.content));
+  });
+  if (c.busy){ (c.lessons || []).forEach(n => P.log.append(lessonCard(n))); (c.acts || []).forEach(a => P.log.append(el("p","ai-act",a))); }
   P.live = null;
   if (c.busy){ P.live = c.partial ? richText(c.partial) : el("div","wait","想一下"); P.log.append(P.live); }
   if (c.err) P.log.append(el("p","aierr",c.err));
-  P.chips.hidden = c.turns.length > 0 || c.busy;
+  P.chips.hidden = (!c.o.keepChips && c.turns.length > 0) || c.busy;
   P.go.innerHTML = c.busy ? ICON_STOP : ICON_SEND; P.go.setAttribute("aria-label", c.busy ? "停止" : "发送");
   P.go.disabled = !c.busy && !P.ta.value.trim();
 }
@@ -1415,23 +1437,33 @@ function aiFollow(key, force){
   if (force || b.scrollHeight - b.scrollTop - b.clientHeight < 120) b.scrollTop = b.scrollHeight;
 }
 async function ask(key, text, label){
-  const c = convo(key); if (c.busy || !sample || aiOff || !c.o) return;
+  const c = convo(key); if (c.busy || !sample || (aiOff && key !== "A") || !c.o) return;
   c.turns.push({role:"user", content:text, show:label || text});
   logEv("ask", {key, text:(label || text).slice(0, 300)});
-  c.busy = true; c.partial = ""; c.err = ""; c.ctl = new AbortController();
+  c.busy = true; c.partial = ""; c.err = ""; c.lessons = []; c.acts = []; c.ctl = new AbortController();
   paintAsk(key); aiFollow(key, true);
-  const input = [{role:"user", content:c.o.rules()}, ...c.turns.slice(-16).map(({role, content}) => ({role, content}))];
+  const input = [{role:"user", content:c.o.rules()}, ...c.turns.slice(-16).map(({role, content, acts}) => ({role, content: content || (acts || []).join("；")}))];
   try {
-    const r = await sample(input, {cache:false, effort:"low", signal:c.ctl.signal, onText:({text}) => {
+    const reply = text => Object.assign({role:"assistant", content:text}, c.lessons.length ? {lessons:c.lessons.slice(0,8)} : {}, c.acts.length ? {acts:c.acts.slice(0,20)} : {});
+    c.reply = reply;
+    const onTool = ev => {
+      const m = ev.name === "get_lesson" && /第 (\d+) 节/.exec(ev.summary || "");
+      if (m && !c.lessons.includes(+m[1])) c.lessons.push(+m[1]);
+      if (ev.changed && ev.summary) c.acts.push(ev.summary);
+      paintAsk(key); aiFollow(key);
+    };
+    const r = await sample(input, {cache:false, effort:"low", signal:c.ctl.signal, onTool, onText:({text}) => {
       c.partial = text; const P = livePanel(key);
       if (P && P.live){ const fresh = richText(text); P.live.replaceWith(fresh); P.live = fresh; aiFollow(key); }
     }});
-    c.turns.push({role:"assistant", content:r.text});
+    c.turns.push(reply(r.text));
     if (r.truncated) c.err = "回答到长度上限被截断了，可以让它接着说。";
   } catch(e){
     const code = e && e.code;
-    if (e && e.text) c.turns.push({role:"assistant", content:e.text});
-    if (["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"].includes(code)) aiOff = true;
+    // 中途断了也要留下已经改过什么
+    if ((e && e.text) || c.acts.length) c.turns.push(c.reply((e && e.text) || ""));
+    if (code === "not_granted" && key === "A") c.err = NO_KEY;
+    else if (["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"].includes(code)) aiOff = true;
     else if (code === "cancelled") {}
     else if (code === "rate_limited") c.err = "问得太密了，过一会儿再问。";
     else if (code === "session_expired") c.err = "登录过期了，重新登录再问。";
@@ -1440,11 +1472,47 @@ async function ask(key, text, label){
   } finally {
     c.busy = false; c.ctl = null; c.partial = "";
     paintAsk(key); aiFollow(key);
-    if (c.o.done && c.turns.length) c.o.done(c.turns.map(({role, content, show}) => show && show !== content ? {role, content, show} : {role, content}));
+    if (c.o.done && c.turns.length) c.o.done(c.turns.map(slim));
   }
 }
-const sheetAsk = n => askSec("L"+n, {rules:() => aiRules(n), chips:AI_CHIPS, ph:"问这节的任何问题", scroller:() => $("shBody"),
-  done:turns => { if (db && writable) db.doc("lchat/"+n).set({turns:turns.slice(-40), at:new Date().toISOString()}).catch(()=>{}); }});
+// ---- AI 页：整页一个对话，存在 aichat/main ----
+let aiOpen = false, aiFocusN = 0, aiPrevFocus = null;
+function aiPageRules(){
+  const next = nextN(), here = aiFocusN || next, L = ["你在帮一个软件工程专业的大学生自学 Java 后端。他在看黑马程序员的 JavaWeb 课程（共 200 节），目标是找后端实习。",
+    "现在是打卡板的 AI 页。打卡进度、每一节的学法和面试题、题目笔记、以前的对话、使用记录，你都能用工具查。"];
+  if (next) L.push(`下一节要学的是第 ${next} 节「${CAT[next-1][0]}」。`);
+  if (aiFocusN) L.push(`他打开 AI 页时正开着第 ${aiFocusN} 节「${CAT[aiFocusN-1][0]}」的详情。`);
+  if (here) L.push(`他说“这节”又没指明时，指第 ${here} 节，回答开头说一句用的是哪一节。他提到节号或课名时按他说的找。`);
+  const q = quizLog.get(today()); if (q) L.push(`今天的每日一题是 ${q.id}（第 ${q.n} 节）。`);
+  L.push("回答要求：用中文，先给结论再补必要解释，默认 200 字以内，他要求展开时再展开。需要代码时给最短能跑的片段，放进 ``` 代码块。不用标题、加粗和表格。不确定就直说不确定。他让你考他时，一次只出一道题，先别给答案。");
+  return L.join("\n\n");
+}
+const pageAsk = () => askSec("A", {rules:aiPageRules, chips:AI_CHIPS, keepChips:true, ph:"问什么都行", scroller:() => { const P = livePanel("A"); return P && P.log; },
+  done:turns => saveAiChat(turns)});
+function saveAiChat(turns){ if (db && writable) db.doc("aichat/main").set({turns:turns.slice(-40), at:new Date().toISOString()}).catch(() => toast("对话没存上")); }
+function openAi(){
+  if (aiOpen || !sample) return;
+  aiPrevFocus = document.activeElement; aiFocusN = sheetOpen ? curN : 0;
+  const P = $("aipage"); clearTimeout(openAi.t); aiOpen = true;
+  $("aiBody").textContent = ""; $("aiBody").append(pageAsk()); loadChat("A", "aichat/main");
+  P.hidden = false; lockScroll(); setInert(); void P.offsetHeight; P.classList.add("on"); pushLayer(); P.focus({preventScroll:true});
+  setTimeout(() => aiFollow("A", true), 250);
+  if (aiStatus) aiStatus().then(r => { $("aiNote").textContent = NO_KEY; $("aiNote").hidden = !(r && r.configured === false); }).catch(() => {});
+}
+function closeAi(fromPop){
+  if (!aiOpen) return; aiOpen = false;
+  if (fromPop !== true) popLayer(); setInert();
+  const P = $("aipage"); P.classList.remove("on");
+  const fin = () => { if (aiOpen) return; P.hidden = true; $("aiBody").textContent = ""; if (!(sheetOpen && !wide())) unlockScroll(); if (aiPrevFocus && aiPrevFocus.focus && aiPrevFocus.isConnected) aiPrevFocus.focus({preventScroll:true}); };
+  if (reduceMotion()) fin(); else openAi.t = setTimeout(fin, 240);
+}
+$("aiBack").onclick = () => closeAi();
+$("vAI").onclick = openAi;
+$("aiClear").onclick = () => {
+  const c = convo("A"); if (c.busy || !c.turns.length || !db || !writable) return;
+  const keep = c.turns; c.turns = []; c.err = ""; paintAsk("A"); saveAiChat([]);
+  toast("对话清空了", () => { c.turns = keep; paintAsk("A"); saveAiChat(keep.map(slim)); });
+};
 
 // 动手：每条能勾，按节存在 hands/<节号>，记的是第几条做完了
 let hands = new Map();
@@ -1487,7 +1555,7 @@ function openSheet(n){
     if (x.qs.length) sec("面试会问", qaList(x.qs.map(id=>[id,n]), false));
     if (x.extra) sec("加餐", el("p",null,x.extra), "extra");
   } else if (OLDQ[n]) sec("面试会问", qaList(OLDQ[n].map(id=>[id,n]), false));
-  curN = n; if (sample && !aiOff){ G.append(sheetAsk(n)); loadChat("L"+n, "lchat/"+n); }
+  curN = n;
   $("shBody").scrollTop = keepTop;
   const di = $("shDate"), acts = $("shActs"), ok = writable && loaded; acts.textContent = "";
   $("shWhen").parentNode.hidden = !ok;
@@ -1515,13 +1583,13 @@ const WIDE = matchMedia("(min-width:900px)");
 const wide = () => WIDE.matches;
 function setInert(){
   const w = $("wrap"); if (!w) return;
-  w.inert = qpOpen || (sheetOpen && !wide());
-  $("sheet").inert = qpOpen;
+  w.inert = aiOpen || qpOpen || (sheetOpen && !wide());
+  $("sheet").inert = aiOpen || qpOpen;
 }
 function applyMode(){
   if (!sheetOpen) return;
   const sh = $("sheet"), sc = $("scrim"), root = document.documentElement;
-  if (wide()){ sc.classList.remove("on"); sc.hidden = true; if (!qpOpen) unlockScroll(); root.classList.add("side"); sh.setAttribute("aria-modal","false"); }
+  if (wide()){ sc.classList.remove("on"); sc.hidden = true; if (!qpOpen && !aiOpen) unlockScroll(); root.classList.add("side"); sh.setAttribute("aria-modal","false"); }
   else { root.classList.remove("side"); lockScroll(); sc.hidden = false; void sc.offsetHeight; sc.classList.add("on"); sh.setAttribute("aria-modal","true"); }
   setInert();
 }
@@ -1533,7 +1601,7 @@ function popLayer(){ if (layers > 0){ layers--; skipPop++; try { history.back();
 window.addEventListener("popstate", () => {
   if (skipPop > 0){ skipPop--; return; }
   if (layers > 0) layers--;
-  if (qpOpen) closeQpage(true); else if (sheetOpen) closeSheet(true);
+  if (aiOpen) closeAi(true); else if (qpOpen) closeQpage(true); else if (sheetOpen) closeSheet(true);
 });
 function showSheet(){
   const sh = $("sheet"), first = !sheetOpen;
@@ -1552,7 +1620,7 @@ function closeSheet(fromPop){
   sh.style.transition = ""; sh.style.transform = ""; sc.style.opacity = "";
   sh.classList.remove("open"); sh.classList.add("closing"); sc.classList.remove("on");
   document.documentElement.classList.remove("side"); setInert();
-  const fin = () => { if (sheetOpen) return; sh.hidden = true; sc.hidden = true; sh.classList.remove("closing"); if (!qpOpen) unlockScroll(); if (lastFocus && lastFocus.focus && lastFocus.isConnected) lastFocus.focus({preventScroll:true}); };
+  const fin = () => { if (sheetOpen) return; sh.hidden = true; sc.hidden = true; sh.classList.remove("closing"); if (!qpOpen && !aiOpen) unlockScroll(); if (lastFocus && lastFocus.focus && lastFocus.isConnected) lastFocus.focus({preventScroll:true}); };
   if (reduceMotion()) fin(); else showSheet.t = setTimeout(fin, wide() ? 190 : 230);
 }
 (() => {
@@ -1589,22 +1657,23 @@ function closeSheet(fromPop){
   sc.addEventListener("touchmove", e => { if (e.cancelable) e.preventDefault(); }, {passive:false});
 })();
 $("scrim").onclick = () => closeSheet(); $("shX").onclick = () => closeSheet();
-// 快捷键：Esc 关；详情里 ← → 换节；/ 跳到问 AI；空格翻每日一题；⌘Z / Ctrl+Z 撤销最近一次打卡
+// 快捷键：Esc 关；详情里 ← → 换节；/ 跳到输入框；空格翻每日一题；⌘Z / Ctrl+Z 撤销最近一次打卡
 const typing = t => t && t.closest && t.closest("input,textarea,select,[contenteditable='true']");
 document.addEventListener("keydown", e => {
   if (e.key === "Escape"){
     if (e.target && e.target.value && e.target.closest && e.target.closest(".aiin,.qp-note")) return;
-    if (qpOpen) closeQpage(); else if (sheetOpen) closeSheet();
+    if (aiOpen) closeAi(); else if (qpOpen) closeQpage(); else if (sheetOpen) closeSheet();
     return;
   }
   if (e.isComposing || typing(e.target)) return;
   if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "z"){ if (undoLast()) e.preventDefault(); return; }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === "/"){
-    const t = (qpOpen ? $("qpage") : sheetOpen ? $("sheet") : null);
+    const t = (aiOpen ? $("aipage") : qpOpen ? $("qpage") : null);
     const ta = t && t.querySelector(".aiin textarea"); if (ta){ e.preventDefault(); ta.focus(); }
     return;
   }
+  if (aiOpen) return;
   if (sheetOpen && !qpOpen && (e.key === "ArrowLeft" || e.key === "ArrowRight")){
     const m = curN + (e.key === "ArrowLeft" ? -1 : 1);
     if (m >= 1 && m <= 200){ e.preventDefault(); openSheet(m); }
@@ -1629,7 +1698,8 @@ function showBanner(t, retry){
 
 // ---- 读取 ----
 setView(view); render();
-boardApi.use("sample").then(s => { sample = s || null; if (!sample || aiOff) return; if (sheetOpen && curN && !$("shG").querySelector(".ask")) $("shG").append(sheetAsk(curN)); if (qpOpen && qpCur && !$("qpAsk").firstChild){ $("qpAsk").append(quizAsk(qpCur.id, qpCur.n)); $("qpAsk").hidden = false; } }, () => {});
+boardApi.use("aiStatus").then(f => { aiStatus = f || null; });
+boardApi.use("sample").then(s => { sample = s || null; if (!sample || aiOff) return; if (qpOpen && qpCur && !$("qpAsk").firstChild){ $("qpAsk").append(quizAsk(qpCur.id, qpCur.n)); $("qpAsk").hidden = false; } }, () => {});
 (async () => {
   db = await boardApi.use("db").catch(()=>null);
   if (!db){ $("sync").hidden = false; $("sync").textContent = "未连接"; showBanner("打卡记录没读出来，刷新一下试试。"); return; }
@@ -1658,6 +1728,8 @@ boardApi.use("sample").then(s => { sample = s || null; if (!sample || aiOff) ret
     if (sheetOpen && curN) $("shG").querySelectorAll(".sec.do>p.it").forEach(p => { const on = (hands.get(curN) || new Set()).has(+p.dataset.k); p.classList.toggle("on", on); p.setAttribute("aria-checked", on); });
   }, () => {});
   db.collection("qnote").onSnapshot(snap => {
+    const seen = new Set(snap.docs.map(d => d.id));
+    [...notes.keys()].forEach(id => { if (!seen.has(id) && !noteTimers[id]) notes.delete(id); });
     snap.docs.forEach(d => { const v = d.data() || {}; if (typeof v.text === "string" && !noteTimers[d.id]) notes.set(d.id, {text:v.text}); });
   }, () => {});
   db.doc("settings/main").onSnapshot(s => { const v = s.exists ? (s.data()||{}).weeklyGoal : null; if (typeof v==="number" && v>=1 && !setGoal.t) { goal = v; saveCache(); renderStats(); } }, ()=>{});
