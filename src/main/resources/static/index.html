@@ -552,11 +552,13 @@ html.over-ai .sheet{z-index:32}
     finally { go.disabled = false; }
   };
 
-  async function call(method, path, body){
+  async function call(method, path, body, changedAt){
     let r, j = null;
+    const head = body !== undefined ? {"Content-Type":"application/json"} : {};
+    if (changedAt) Object.assign(head, {"X-Device":deviceId(), "X-Changed-At":String(changedAt), "X-Sent-At":String(Date.now())});
     const ac = new AbortController(), t = setTimeout(() => ac.abort(), 15000);
     try {
-      try { r = await fetch(path, {method, credentials:"same-origin", signal:ac.signal, headers: body !== undefined ? {"Content-Type":"application/json"} : {}, body: body !== undefined ? JSON.stringify(body) : undefined}); }
+      try { r = await fetch(path, {method, credentials:"same-origin", signal:ac.signal, headers: head, body: body !== undefined ? JSON.stringify(body) : undefined}); }
       catch(e){ throw {code:"unavailable"}; }
       if (r.status === 401){ showGate(); throw {code:"unavailable", status:401}; }
       if (r.status === 404 && (method === "GET" || method === "DELETE")) return null;
@@ -575,6 +577,7 @@ html.over-ai .sheet{z-index:32}
     del(k){ memStore.delete(k); try { localStorage.removeItem(k); } catch(e){} }
   };
   const QKEY = "sync.queue.v1";
+  const deviceId = () => { let d = keep.get("sync.device"); if (!d){ d = Math.random().toString(36).slice(2, 10) + Date.now().toString(36); keep.set("sync.device", d); } return d; };
   const readQ = () => { const q = keep.get(QKEY); return Array.isArray(q) ? q : []; };
   let writes = 0;   // 读取途中有写入时，那次读到的可能是旧的
   const writeQ = q => { writes++; keep.set(QKEY, q); paintPending(); };
@@ -590,19 +593,21 @@ html.over-ai .sheet{z-index:32}
   }
   const METHOD = {set:"PUT", update:"PATCH", delete:"DELETE", event:"POST"};
   const dropped = new Set();
-  // 两边对不上时按“完成”算：只有这台设备亲手取消的才去掉
+  // 每次改动都带着它发生的时间，两边对不上时按最新的那次算（服务器比，旧的回 409）
   async function send(op){
     if (op.url.startsWith("/api/store/hands/") && op.base){
+      // 动手的勾一条一条合：只把这台设备实际勾上、取消的那几条套到服务器现在的内容上
       const srvDone = ((await call("GET", op.url)) || {}).done || [], mine = (op.body && op.body.done) || [];
-      const all = new Set(srvDone);
-      mine.forEach(k => { if (!op.base.includes(k)) all.add(k); });
-      op.base.forEach(k => { if (!mine.includes(k)) all.delete(k); });
-      return all.size ? call("PUT", op.url, {done:[...all].sort((a,b) => a - b), at:(op.body && op.body.at) || new Date().toISOString()}) : call("DELETE", op.url);
+      const added = mine.filter(k => !op.base.includes(k)), removed = op.base.filter(k => !mine.includes(k));
+      const put = (set, at) => set.size ? call("PUT", op.url, {done:[...set].sort((a,b) => a - b), at:new Date().toISOString()}, at) : call("DELETE", op.url, undefined, at);
+      const all = new Set([...srvDone, ...added]); removed.forEach(k => all.delete(k));
+      try { return await put(all, op.at); }
+      catch(e){ if (e.status !== 409) throw e; return put(new Set([...srvDone, ...added]), Date.now()); }   // 别处改得更晚：取消的作废，勾上的补进去
     }
     if (op.url.startsWith("/api/store/quiz/") && op.kind === "set" && !op.body.seen){
       if (await call("GET", op.url)) return;   // 当天的题服务器上已经有了（可能还看过了），不盖掉
     }
-    return call(METHOD[op.kind], op.url, op.body);
+    return call(METHOD[op.kind], op.url, op.body, op.kind === "event" ? undefined : op.at);
   }
   async function run(){
     const skip = new Set();
@@ -611,7 +616,9 @@ html.over-ai .sheet{z-index:32}
       const op = readQ().find(o => !skip.has(o.v)); if (!op) return;
       try { await send(op); }
       catch(e){
-        if ([400, 413, 422].includes(e.status)){   // 服务器明确不收，重试也没用，别堵住后面的
+        if (e.status === 409){   // 别处有更新的改动，这条作废，把最新的读回来
+          dropped.add(op.url); keep.del("sync.doc." + op.url.slice("/api/store/".length)); setTimeout(refetchAll, 0);
+        } else if ([400, 413, 422].includes(e.status)){   // 服务器明确不收，重试也没用，别堵住后面的
           dropped.add(op.url); console.warn("这条服务器不收，丢掉了", op.url, e.message);
         } else if (e.status === 500){ skip.add(op.v); continue; }
         else return;   // 没网、超时、网关错误、要登录：整队等下次
@@ -694,8 +701,8 @@ html.over-ai .sheet{z-index:32}
       }
       const [c, id] = split(path), url = `/api/store/${c}/${encodeURIComponent(id)}`, docKey = "sync.doc." + path;
       // 先记到本机、界面立刻生效；服务器真收到了 set() 才算成功，没收到就报错但内容留在队里
-      async function write(kind, data, apply){
-        if (c === "lessons"){ await call(METHOD[kind], url, data); local(c, id, apply); return; }
+      async function write(kind, data, apply, changedAt){
+        if (c === "lessons"){ await call(METHOD[kind], url, data, changedAt); local(c, id, apply); return; }
         const base = c === "hands" ? [...(((cache.get(c) || new Map()).get(id) || {}).done || [])] : undefined;
         dropped.delete(url); addOp(kind, url, data, base); local(c, id, apply);
         if (kind === "delete") keep.del(docKey); else keep.set(docKey, kind === "update" ? Object.assign({}, keep.get(docKey), data) : data);
@@ -719,9 +726,9 @@ html.over-ai .sheet{z-index:32}
         onSnapshot(cb, err){
           return db.collection(c).onSnapshot(s => { const d = s.docs.find(x => x.id === id); cb({exists:!!d, data:() => d ? d.data() : undefined}); }, err);
         },
-        set: data => write("set", data, m => m.set(id, data)),
+        set: (data, changedAt) => write("set", data, m => m.set(id, data), changedAt),
         update: data => write("update", data, m => m.set(id, Object.assign({}, m.get(id), data))),
-        delete: () => write("delete", undefined, m => m.delete(id))
+        delete: changedAt => write("delete", undefined, m => m.delete(id), changedAt)
       };
     }
   };
@@ -1057,8 +1064,9 @@ function tipNode(t){
 let done = new Map();   // 节号 -> {date|null}，= 服务器上的 srv 叠上还没写完的 outbox
 let srv = new Map();    // 最近一次从服务器读到的
 let outbox = new Map(); // 节号 -> 日期 | null（取消）；写成功才删，存 localStorage，刷新后接着发
-let cancelBase = {};    // 节号 -> 点取消时服务器上记的学完日期
-try { cancelBase = JSON.parse(localStorage.getItem("outbox.base") || "{}") || {}; } catch(e){}
+let tapAt = {};         // 节号 -> 点打卡或取消的时间（毫秒）
+try { tapAt = JSON.parse(localStorage.getItem("outbox.at") || "{}") || {}; } catch(e){}
+const stampTap = n => { tapAt[n] = Date.now(); try { localStorage.setItem("outbox.at", JSON.stringify(tapAt)); } catch(e){} };
 let pending = new Set();
 let goal = DEFAULT_GOAL;
 let db = null, writable = false, loaded = false, haveData = false;
@@ -1446,21 +1454,20 @@ async function flush(){
         if (i) await sleep([1000,3000,8000][i-1]);
         if (!outbox.has(n) || outbox.get(n) !== d){ ok = true; break; }
         try {
-          if (d === null){
-            const now = await within(db.doc("lessons/"+n).get(), 15000);
-            if (now.exists && (now.data() || {}).date !== cancelBase[n]){   // 别处在这之后又记成完成了
-              if (outbox.get(n) === d) outbox.delete(n);
-              srv.set(n, {date:(now.data() || {}).date}); delete cancelBase[n];
-              saveOutbox(); saveCache(); recompute(); render(); toast(`第 ${n} 节在别处记成学完了，按学完算`);
-              ok = true; break;
-            }
-          }
-          await within(d === null ? db.doc("lessons/"+n).delete() : db.doc("lessons/"+n).set({n, date:d, at:new Date().toISOString()}), 15000);
+          const at = tapAt[n] || (tapAt[n] = Date.now());
+          await within(d === null ? db.doc("lessons/"+n).delete(at) : db.doc("lessons/"+n).set({n, date:d, at:new Date(at).toISOString()}, at), 15000);
           ok = true;
           if (d === null) srv.delete(n); else srv.set(n, {date:d});
           if (outbox.get(n) === d) outbox.delete(n);
           saveOutbox(); saveCache(); recompute(); render();
         } catch(e){
+          if (e && e.status === 409){   // 别处在这之后又改过这一节，按那次算
+            if (outbox.get(n) === d) outbox.delete(n);
+            const now = await db.doc("lessons/"+n).get().catch(() => null);
+            if (now){ if (now.exists) srv.set(n, {date:(now.data() || {}).date}); else srv.delete(n); }
+            saveOutbox(); saveCache(); recompute(); render(); toast(`第 ${n} 节在别处改得更晚，按那次的算`);
+            ok = true; break;
+          }
           if (e && PERM.includes(e.code)){
             outbox.clear(); saveOutbox(); recompute(); writable = false;
             showBanner("你在这里只能看，不能打卡。"); render(); return;
@@ -1488,16 +1495,12 @@ document.addEventListener("visibilitychange", () => logEv(document.visibilitySta
 function mark(n, date){
   if (!db || !writable) return;
   const was = done.has(n);
-  outbox.set(n, date); saveOutbox(); recompute();
+  stampTap(n); outbox.set(n, date); saveOutbox(); recompute();
   fx = {n, dir: was ? 0 : 1}; render(); flush(); logEv(was ? "redate" : "check", {n, date});
 }
 function unmark(n){
   if (!db || !writable) return;
-  if (!outbox.has(n) || outbox.get(n) !== null){   // 记下取消时看到的服务器状态
-    const s = srv.get(n); if (s) cancelBase[n] = s.date; else delete cancelBase[n];
-    try { localStorage.setItem("outbox.base", JSON.stringify(cancelBase)); } catch(e){}
-  }
-  outbox.set(n, null); saveOutbox(); recompute();
+  stampTap(n); outbox.set(n, null); saveOutbox(); recompute();
   fx = {n, dir:-1}; render(); flush(); logEv("uncheck", {n});
 }
 

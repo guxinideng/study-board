@@ -92,6 +92,11 @@ public class StoreService {
 
     /** 整个替换 */
     public void set(String col, String id, JsonNode d) {
+        doSet(col, id, d);
+        board.touch(col + "/" + id);
+    }
+
+    private void doSet(String col, String id, JsonNode d) {
         switch (col) {
             case "lessons" -> board.markDone(lesson(id), optDate(d.get("date")));
             case "settings" -> {
@@ -126,6 +131,11 @@ public class StoreService {
     }
 
     public void delete(String col, String id) {
+        doDelete(col, id);
+        board.touch(col + "/" + id);
+    }
+
+    private void doDelete(String col, String id) {
         switch (col) {
             case "lessons" -> board.unmark(lesson(id));
             case "qnote" -> store.deleteNote(qid(id));

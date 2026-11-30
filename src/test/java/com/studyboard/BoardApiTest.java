@@ -257,6 +257,38 @@ class BoardApiTest {
         assertEquals(1, plainBodies.size());
     }
 
+    int write(String method, String path, String json, String cookie, String device, long ageMs) throws Exception {
+        long now = System.currentTimeMillis();
+        HttpRequest.Builder b = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
+                .header("Cookie", cookie).header("Content-Type", "application/json")
+                .header("X-Device", device).header("X-Changed-At", String.valueOf(now - ageMs)).header("X-Sent-At", String.valueOf(now));
+        b.method(method, json == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(json));
+        return http.send(b.build(), HttpResponse.BodyHandlers.ofString()).statusCode();
+    }
+
+    @Test
+    void newestChangeWins() throws Exception {
+        String c = login();
+        String today = BoardService.today().toString();
+        String note = "/api/store/qnote/z1";
+        assertEquals(204, write("PUT", note, "{\"text\":\"新的\"}", c, "deviceaaa", 1000));
+        // 另一台设备一分钟前改的，现在才传上来：不收
+        assertEquals(409, write("PUT", note, "{\"text\":\"旧的\"}", c, "devicebbb", 60_000));
+        assertEquals(409, write("DELETE", note, null, c, "devicebbb", 60_000));
+        assertTrue(call("GET", note, null, c).body().contains("新的"));
+        assertEquals(204, write("PUT", note, "{\"text\":\"更新的\"}", c, "devicebbb", 0));
+        // 取消打卡也记时间：比取消更早的打卡不能把它又打上
+        assertEquals(204, write("PUT", "/api/store/lessons/40", "{\"date\":\"" + today + "\"}", c, "deviceaaa", 30_000));
+        assertEquals(204, write("DELETE", "/api/store/lessons/40", null, c, "deviceaaa", 10_000));
+        assertEquals(409, write("PUT", "/api/store/lessons/40", "{\"date\":\"" + today + "\"}", c, "devicebbb", 20_000));
+        assertEquals(404, call("GET", "/api/store/lessons/40", null, c).statusCode());
+        // 服务器自己改过（AI 工具走这条路），比它早的改动作废
+        assertEquals(204, call("PUT", "/api/lessons/40", "{\"date\":\"" + today + "\"}", c).statusCode());
+        assertEquals(409, write("DELETE", "/api/store/lessons/40", null, c, "devicebbb", 5_000));
+        assertEquals(200, call("GET", "/api/store/lessons/40", null, c).statusCode());
+        assertEquals(204, call("DELETE", "/api/lessons/40", null, c).statusCode());
+    }
+
     @Test
     void storeRoundTrip() throws Exception {
         String c = login();

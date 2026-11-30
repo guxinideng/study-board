@@ -54,6 +54,15 @@ CREATE TABLE IF NOT EXISTS ai_chat (
     updated_at DATETIME    NOT NULL
 );
 
+-- 每一项最后一次改动的时间（删掉的也留着）：两边对不上时按最新的算。
+-- changed_at 是按服务器时钟换算的毫秒数；device_at 是那台设备自己记的时间，同一台设备之间比这个
+CREATE TABLE IF NOT EXISTS change_stamp (
+    item       VARCHAR(80) NOT NULL PRIMARY KEY,
+    changed_at BIGINT      NOT NULL,
+    device     VARCHAR(40) NOT NULL,
+    device_at  BIGINT      NOT NULL
+);
+
 -- AI 页更早的对话压缩成的记忆（不进每晚汇总）
 CREATE TABLE IF NOT EXISTS ai_memory (
     id         VARCHAR(16) NOT NULL PRIMARY KEY,

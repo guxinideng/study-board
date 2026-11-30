@@ -31,4 +31,16 @@ public interface BoardMapper {
 
     @Insert("INSERT INTO board_setting (k, v) VALUES (#{k}, #{v}) ON DUPLICATE KEY UPDATE v = VALUES(v)")
     void putSetting(@Param("k") String k, @Param("v") String v);
+
+    // ---- 改动时间 ----
+    record Stamp(long changedAt, String device, long deviceAt) {
+    }
+
+    @org.apache.ibatis.annotations.Select("SELECT changed_at, device, device_at FROM change_stamp WHERE item = #{item}")
+    Stamp getStamp(String item);
+
+    @org.apache.ibatis.annotations.Insert("INSERT INTO change_stamp (item, changed_at, device, device_at) VALUES (#{item}, #{changedAt}, #{device}, #{deviceAt}) " +
+            "ON DUPLICATE KEY UPDATE changed_at = VALUES(changed_at), device = VALUES(device), device_at = VALUES(device_at)")
+    void putStamp(@org.apache.ibatis.annotations.Param("item") String item, @org.apache.ibatis.annotations.Param("changedAt") long changedAt,
+                  @org.apache.ibatis.annotations.Param("device") String device, @org.apache.ibatis.annotations.Param("deviceAt") long deviceAt);
 }
