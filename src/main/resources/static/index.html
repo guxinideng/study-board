@@ -4,36 +4,34 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Javaweb 打卡板</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Serif+SC:wght@600;700&display=swap" media="print" onload="this.media='all'">
+</head>
+<body>
 <style>
 /* 布局：方格本上的一张打卡表。抬头 → 总览纸片（大数字 + 200 格缩略图）→ 下次学的几节 + 周柱状图 → 按阶段的模块行。每节右上角的圆点是学法 */
 :root{
   --bg:#eaeeeb; --dot:#d2dad5; --paper:#fbfcfa; --band:#e3e9e5; --band-2:#d8e0db; --rule:#d0d9d4;
-  --ink:#13201a; --muted:#53625b; --faint:#88958f;
+  --ink:#13201a; --muted:#53625b; --faint:#5f6c66; --faint-d:#88958f;
   --accent:#1d6b55; --accent-2:#4f9a83; --on-accent:#f2faf6; --week:#d68f12; --on-week:#2b1b00; --danger:#b23a2e; --hot:#c63f2b; --cool:#2d68b0;
   --shadow:0 1px 2px rgba(19,32,26,.06),0 8px 24px -12px rgba(19,32,26,.18);
-  --fig:"Barlow Condensed","DIN Alternate","Arial Narrow",sans-serif;
-  --serif:"Noto Serif SC","Songti SC","STSong",serif;
+  --fig:"DIN Alternate","Bahnschrift","Roboto Condensed","Arial Narrow",sans-serif;
+  --serif:"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC",serif;
   --text:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#0f1512; --dot:#1c2520; --paper:#151d19; --band:#1b2520; --band-2:#222e28; --rule:#2a3631;
-  --ink:#e3ebe6; --muted:#9caaa3; --faint:#6a7872;
+  --ink:#e3ebe6; --muted:#9caaa3; --faint:#7f8d86; --faint-d:#6a7872;
   --accent:#58c09f; --accent-2:#2f7d66; --on-accent:#07201a; --week:#f2b542; --on-week:#2b1b00; --danger:#ff8a7a; --hot:#ff7d68; --cool:#7fb1ee;
   --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px -14px rgba(0,0,0,.6);
   color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0f1512; --dot:#1c2520; --paper:#151d19; --band:#1b2520; --band-2:#222e28; --rule:#2a3631;
-  --ink:#e3ebe6; --muted:#9caaa3; --faint:#6a7872;
+  --ink:#e3ebe6; --muted:#9caaa3; --faint:#7f8d86; --faint-d:#6a7872;
   --accent:#58c09f; --accent-2:#2f7d66; --on-accent:#07201a; --week:#f2b542; --on-week:#2b1b00; --danger:#ff8a7a; --hot:#ff7d68; --cool:#7fb1ee;
   --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px -14px rgba(0,0,0,.6);
   color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0}
 body{background-color:var(--bg);background-image:radial-gradient(var(--dot) 1px,transparent 1.2px);background-size:18px 18px;color:var(--ink);font-family:var(--text);font-size:14px;line-height:1.55;-webkit-tap-highlight-color:transparent}
-.wrap{max-width:1060px;margin:0 auto;padding-block:22px 110px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{container:wrap / inline-size;max-width:1060px;margin:0 auto;padding-block:22px 110px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .fig{font-family:var(--fig);font-variant-numeric:tabular-nums}
 button{font:inherit;color:inherit}
 button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -45,9 +43,10 @@ h1{font-family:var(--serif);font-weight:700;font-size:30px;line-height:1.2;margi
 .mast .r{text-align:right;font-size:13px;color:var(--muted)}
 .mast .r .fig{font-size:18px;font-weight:600;color:var(--ink)}
 .sync{display:block;font-size:12px;color:var(--faint)}
-.sync::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--faint);margin-right:6px;vertical-align:1px}
+.sync::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--faint-d);margin-right:6px;vertical-align:1px}
 .sync.ok::before{background:var(--accent)}
 .banner{margin-bottom:12px;background:var(--paper);border-radius:8px;padding:9px 12px;font-size:13px;color:var(--muted);box-shadow:inset 0 0 0 1px var(--rule)}
+.bn-retry{margin-left:12px;border:0;background:none;padding:0;color:var(--accent);font-weight:600;cursor:pointer}
 
 /* 总览纸片 */
 .sheetcard{background:var(--paper);border-radius:14px;box-shadow:var(--shadow);padding:22px 24px}
@@ -62,12 +61,12 @@ h1{font-family:var(--serif);font-weight:700;font-size:30px;line-height:1.2;margi
 .facts span:last-child{border-right:0;margin-right:0;padding-right:0}
 .facts b{font-family:var(--fig);font-size:19px;font-weight:600;color:var(--ink);margin-right:3px}
 .map h2{font-size:12px;font-weight:500;letter-spacing:.06em;color:var(--muted);margin:0 0 8px;display:flex;justify-content:space-between}
-.mini{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:3px}
-.mini button{aspect-ratio:1;border:0;padding:0;border-radius:2px;background:var(--band);cursor:pointer}
-.mini button.alt{background:var(--band-2)}
-.mini button.done{background:var(--accent)}
-.mini button.wk{background:var(--week)}
-.mini button.nx{background:transparent;box-shadow:inset 0 0 0 1.5px var(--accent)}
+.mini{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:3px;cursor:pointer}
+.mini i{aspect-ratio:1;border-radius:2px;background:var(--band)}
+.mini i.alt{background:var(--band-2)}
+.mini i.done{background:var(--accent)}
+.mini i.wk{background:var(--week)}
+.mini i.nx{background:transparent;box-shadow:inset 0 0 0 1.5px var(--accent)}
 .phases{display:flex;margin-top:8px;font-size:11px;color:var(--faint);gap:2px}
 .phases span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border-top:2px solid var(--rule);padding-top:3px;min-width:0}
 .phases span.on{border-top-color:var(--accent);color:var(--muted)}
@@ -121,20 +120,67 @@ h1{font-family:var(--serif);font-weight:700;font-size:30px;line-height:1.2;margi
 .weeks{background:var(--paper);border-radius:14px;padding:16px 18px 10px;box-shadow:var(--shadow);display:flex;flex-direction:column}
 .weeks h2{font-size:12px;font-weight:500;letter-spacing:.06em;color:var(--muted);margin:0;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .goal{display:inline-flex;align-items:center;gap:6px}
-.goal button{width:24px;height:24px;border-radius:6px;border:0;background:var(--band);cursor:pointer;padding:0;line-height:1;color:var(--ink)}
+.goal button{position:relative;width:24px;height:24px;border-radius:6px;border:0;background:var(--band);cursor:pointer;padding:0;line-height:1;color:var(--ink)}
+.goal button::before{content:"";position:absolute;inset:-10px}
+.streak{color:var(--accent);font-weight:600;margin-left:8px}
 .goal .fig{font-size:17px;font-weight:600;color:var(--ink);min-width:1.3em;text-align:center}
 .chart{display:block;width:100%;height:120px;margin-top:auto}
-/* 复习一题 */
-.quiz{flex:1;background:var(--paper);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px;min-height:0}
+/* 每日一题：一张能翻面的卡，正面题目，背面答案 */
+.quiz{flex:1;min-height:230px;position:relative;perspective:1400px;cursor:pointer;outline:none;border-radius:14px;-webkit-user-select:none;user-select:none}
 .quiz[hidden]{display:none}
-.quiz h2{font-size:12px;font-weight:500;letter-spacing:.06em;color:var(--muted);margin:0;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.quiz .swap{border:0;background:var(--band);border-radius:6px;padding:3px 10px;font-size:12px;cursor:pointer;color:var(--muted)}
-.quiz .from{font-size:12px;color:var(--faint);display:flex;gap:8px;align-items:center}
-.quiz .from .fig{font-size:14px;font-weight:600;color:var(--muted)}
-.quiz .from .hot{font-size:11px;line-height:1.6;padding:0 6px;border-radius:4px;background:color-mix(in srgb,var(--hot) 13%,transparent);color:var(--hot)}
-.quiz .q{font-family:var(--serif);font-weight:600;font-size:18px;line-height:1.5;margin:0}
-.quiz .a{margin:0;font-size:13.5px;line-height:1.8;color:var(--ink);border-top:1px dashed var(--rule);padding-top:10px}
-.quiz .reveal{align-self:flex-start;margin-top:auto;border:0;border-radius:9px;padding:8px 16px;font-weight:600;font-size:14px;cursor:pointer;background:var(--band);color:var(--ink)}
+.quiz:focus-visible .face{box-shadow:0 0 0 2px var(--accent),var(--shadow)}
+.quiz .flip{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,1.25,.4,1)}
+.quiz.flipped .flip{transform:rotateY(180deg)}
+.quiz .face{position:absolute;inset:0;background:var(--paper);border-radius:14px;box-shadow:var(--shadow);-webkit-backface-visibility:hidden;backface-visibility:hidden;padding:22px 24px;display:flex;flex-direction:column;overflow:hidden}
+.quiz .front{align-items:center;justify-content:center;text-align:center;gap:14px}
+.quiz .back{transform:rotateY(180deg);overflow-y:auto;scrollbar-width:none;padding-right:54px}
+.quiz .back::-webkit-scrollbar{display:none}
+.quiz .q{font-family:var(--serif);font-weight:600;font-size:20px;line-height:1.55;margin:0;text-wrap:balance;max-width:24em}
+.quiz .a{margin:auto 0;font-size:14px;line-height:1.85;text-wrap:pretty}
+.quiz .from,.qp-card .from{font-size:12px;color:var(--faint);display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.quiz .from{justify-content:center}
+.quiz .from .fig,.qp-card .from .fig{font-size:14px;font-weight:600;color:var(--muted)}
+.quiz .from .hot,.qp-card .from .hot{font-size:11px;line-height:1.6;padding:0 6px;border-radius:4px;background:color-mix(in srgb,var(--hot) 13%,transparent);color:var(--hot)}
+.quiz .qx{position:absolute;top:12px;right:12px;width:32px;height:32px;border:0;border-radius:8px;background:var(--band);color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.quiz .qx svg{width:14px;height:14px}
+@media (hover:hover){.quiz .qx:hover{background:var(--band-2);color:var(--ink)}}
+@media (prefers-reduced-motion:reduce){.quiz .flip{transition:none}}
+/* 每日一题展开页 */
+.qpage{position:fixed;inset:0;z-index:30;background-color:var(--bg);background-image:radial-gradient(var(--dot) 1px,transparent 1.2px);background-size:18px 18px;display:flex;flex-direction:column;opacity:0;transform:scale(.97);transition:opacity .2s ease,transform .26s cubic-bezier(.2,1,.3,1);outline:none}
+.qpage.on{opacity:1;transform:none}
+.qpage[hidden]{display:none}
+.qp-bar{flex:none;display:flex;align-items:center;padding:calc(12px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 6px max(16px,env(safe-area-inset-left,0px))}
+.qp-back{width:38px;height:38px;border:0;border-radius:50%;background:var(--paper);box-shadow:var(--shadow);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.qp-back svg{width:16px;height:16px}
+.qp-body{flex:1;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:6px max(16px,env(safe-area-inset-right,0px)) calc(48px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.qp-body::-webkit-scrollbar{display:none}
+.qp-in{max-width:1120px;margin:0 auto;display:grid;gap:18px;grid-template-columns:minmax(0,1fr);grid-template-areas:"main" "side" "hist"}
+.qp-main{grid-area:main;background:var(--paper);border-radius:18px;box-shadow:var(--shadow);padding:26px 22px 22px}
+.qp-q{font-family:var(--serif);font-weight:700;font-size:24px;line-height:1.45;margin:14px 0 0;text-wrap:balance;letter-spacing:.01em}
+.qp-a{margin:20px 0 0;padding:16px 18px;border-radius:12px;background:color-mix(in srgb,var(--accent) 8%,transparent);font-size:15px;line-height:1.9;text-wrap:pretty}
+.qp-lab{font-size:12px;font-weight:500;letter-spacing:.08em;color:var(--faint);margin:0}
+.qp-notes{margin-top:28px;display:flex;flex-direction:column;gap:4px}
+.qp-note{display:block;width:100%;min-height:128px;border:0;padding:0;background:transparent;background-image:linear-gradient(transparent 31px,var(--rule) 31px,var(--rule) 32px);background-size:100% 32px;background-attachment:local;font:inherit;font-size:16px;line-height:32px;color:var(--ink);resize:none;outline:none}
+.qp-side{grid-area:side;background:var(--paper);border-radius:18px;box-shadow:var(--shadow);padding:20px 20px 16px;display:flex;flex-direction:column;min-height:0}
+.qp-side .ask{border-top:0;padding-top:0;margin-top:0;flex:1;min-height:0}
+.qp-side .ask h4{font-size:12px;font-weight:500;letter-spacing:.08em;color:var(--faint)}
+.qp-histw{grid-area:hist;padding:2px 6px}
+.qp-hist{display:flex;flex-direction:column;margin-top:6px}
+.qp-hist button{display:flex;gap:14px;align-items:baseline;border:0;background:none;text-align:left;padding:9px 0;border-top:1px solid var(--rule);cursor:pointer;color:var(--muted);font:inherit;font-size:14px}
+.qp-hist button:first-child{border-top:0}
+.qp-hist .d{font-family:var(--fig);font-size:15px;font-weight:600;color:var(--faint);flex:none;min-width:3.4em}
+.qp-hist .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (hover:hover){.qp-hist button:hover .t{color:var(--ink)}}
+.qp-hist button[aria-current="true"] .t,.qp-hist button[aria-current="true"] .d{color:var(--accent)}
+@media (min-width:920px){
+  .qp-in{grid-template-columns:minmax(0,1.25fr) minmax(320px,.75fr);grid-template-areas:"main side" "hist side";align-items:start;gap:20px 22px}
+  .qp-main{padding:38px 42px 32px}
+  .qp-q{font-size:30px}
+  .qp-a{font-size:15.5px;padding:18px 22px}
+  .qp-side{position:sticky;top:0;max-height:calc(100vh - 110px);max-height:calc(100dvh - 110px)}
+  .qp-side .log{overflow-y:auto;min-height:0;flex:1;scrollbar-width:none;overscroll-behavior:contain}
+  .qp-side .log::-webkit-scrollbar{display:none}
+}
 .chart text{font-family:var(--fig);font-size:12px;fill:var(--faint)}
 
 /* 课程表 */
@@ -180,7 +226,20 @@ h1{font-family:var(--serif);font-weight:700;font-size:30px;line-height:1.2;margi
 .cell.nx{background:var(--paper);box-shadow:inset 0 0 0 2px var(--accent);color:var(--accent)}
 .cell.nx::after{content:"下一节";position:absolute;top:3px;left:0;right:0;text-align:center;font-size:9px;letter-spacing:.05em}
 .cell.nx .n{margin-top:8px}
-.cell.pending{opacity:.55}
+.cell.pending,.row.pending{animation:pend .2s .3s forwards}
+@keyframes pend{to{opacity:.55}}
+.cell.pop{animation:pop .24s cubic-bezier(.2,1.5,.4,1)}
+.row.pop .ck{animation:pop .24s cubic-bezier(.2,1.5,.4,1)}
+.cell.pop.pending{animation:pop .24s cubic-bezier(.2,1.5,.4,1),pend .2s .3s forwards}
+@keyframes pop{0%{transform:scale(1);filter:brightness(1.3)}45%{transform:scale(1.1)}100%{transform:scale(1);filter:none}}
+#sDone{display:inline-block}
+#sDone.up{animation:rollUp .26s cubic-bezier(.2,1,.3,1)}
+#sDone.dn{animation:rollDn .26s cubic-bezier(.2,1,.3,1)}
+@keyframes rollUp{from{transform:translateY(.25em);opacity:.2}to{transform:none;opacity:1}}
+@keyframes rollDn{from{transform:translateY(-.25em);opacity:.2}to{transform:none;opacity:1}}
+.chart .nowpt{transform-box:fill-box;transform-origin:center}
+.chart .nowpt.pop{animation:dotPop .32s cubic-bezier(.2,1.6,.4,1)}
+@keyframes dotPop{0%{transform:scale(.4)}100%{transform:scale(1)}}
 @media (hover:hover){.cell:hover{box-shadow:inset 0 0 0 2px var(--ink)}}
 .list{display:flex;flex-direction:column}
 .row{display:grid;grid-template-columns:36px minmax(0,1fr) auto 22px;gap:10px;align-items:center;padding:7px 0;border:0;border-top:1px dashed var(--rule);background:none;text-align:left;cursor:pointer;width:100%}
@@ -201,11 +260,11 @@ h1{font-family:var(--serif);font-weight:700;font-size:30px;line-height:1.2;margi
 .foot{margin-top:20px;font-size:12px;color:var(--faint);text-align:center;text-wrap:balance}
 
 /* 学法圆点：红 重点原速 / 蓝 要会可提速 / 灰 了解倍速过 / 空心 只看结论 */
-.lv{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none;background:var(--faint)}
+.lv{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none;background:var(--faint-d)}
 .lv.k{background:var(--hot)}
 .lv.b{background:var(--cool)}
-.lv.l{background:var(--faint);opacity:.7}
-.lv.s{background:transparent;box-shadow:inset 0 0 0 1.5px var(--faint)}
+.lv.l{background:var(--faint-d);opacity:.7}
+.lv.s{background:transparent;box-shadow:inset 0 0 0 1.5px var(--faint-d)}
 .cell .lv{position:absolute;top:5px;right:5px;width:7px;height:7px}
 .cell.done .lv,.cell.wk .lv{box-shadow:0 0 0 1.5px var(--paper)}
 .cell.done .lv.s,.cell.wk .lv.s{box-shadow:inset 0 0 0 1.5px currentColor}
@@ -218,11 +277,11 @@ h1{font-family:var(--serif);font-weight:700;font-size:30px;line-height:1.2;margi
 .row.done .sp{opacity:.6}
 .mod-h .note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:3px;text-wrap:pretty}
 .keys{display:flex;flex-direction:column;gap:8px}
-.key i.lv{width:9px;height:9px;border-radius:50%;box-shadow:none;background:var(--faint)}
+.key i.lv{width:9px;height:9px;border-radius:50%;box-shadow:none;background:var(--faint-d)}
 .key i.lv.k{background:var(--hot)}
 .key i.lv.b{background:var(--cool)}
 .key i.lv.l{opacity:.7}
-.key i.lv.s{background:transparent;box-shadow:inset 0 0 0 1.5px var(--faint)}
+.key i.lv.s{background:transparent;box-shadow:inset 0 0 0 1.5px var(--faint-d)}
 
 /* 面试题折叠 */
 .qa{display:flex;flex-direction:column}
@@ -242,14 +301,17 @@ h1{font-family:var(--serif);font-weight:700;font-size:30px;line-height:1.2;margi
 .scrim.on{opacity:1}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;max-width:600px;max-height:min(88vh,820px);margin:0 auto;background:var(--paper);border-radius:20px 20px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.2);display:flex;flex-direction:column;transform:translateY(105%);will-change:transform;outline:none}
 .sheet::after{content:"";position:absolute;left:0;right:0;top:100%;height:80px;background:var(--paper)}
-.sheet.open{transform:translateY(0);transition:transform .56s cubic-bezier(.17,1.22,.36,1)}
-.sheet.closing{transition:transform .26s cubic-bezier(.4,0,.9,.6)}
+.sheet.open{transform:translateY(0);transition:transform .32s cubic-bezier(.2,1.1,.36,1)}
+.sheet.closing{transition:transform .22s cubic-bezier(.4,0,.9,.6)}
 .grab{flex:none;display:flex;justify-content:center;padding:9px 0 3px;cursor:grab;touch-action:none}
 .grab i{width:38px;height:5px;border-radius:3px;background:var(--rule)}
-.sh-x{position:absolute;top:12px;right:max(14px,env(safe-area-inset-right,0px));z-index:1;width:28px;height:28px;border:0;border-radius:50%;padding:0;background:var(--band);color:var(--faint);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s,color .15s}
-.sh-x svg{width:12px;height:12px}
-@media (hover:hover){.sh-x:hover{background:var(--band-2);color:var(--muted)}}
-#shK{padding-right:34px}
+.sh-tools{position:absolute;top:12px;right:max(14px,env(safe-area-inset-right,0px));z-index:1;display:flex;gap:6px}
+.sh-tools button{position:relative;width:28px;height:28px;border:0;border-radius:50%;padding:0;background:var(--band);color:var(--faint);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s,color .15s}
+.sh-tools button::before{content:"";position:absolute;inset:-6px -3px}
+.sh-tools button:disabled{opacity:.35;cursor:default}
+.sh-tools svg{width:12px;height:12px}
+@media (hover:hover){.sh-tools button:not(:disabled):hover{background:var(--band-2);color:var(--muted)}}
+#shK{padding-right:44px}
 .sh-body::-webkit-scrollbar{display:none}
 .sh-body{overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:8px max(20px,env(safe-area-inset-right,0px)) 16px max(20px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:12px}
 .sh-foot{border-top:1px solid var(--rule);padding:12px max(20px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -263,8 +325,17 @@ h1{font-family:var(--serif);font-weight:700;font-size:30px;line-height:1.2;margi
 .sec p{margin:0;font-size:14px;line-height:1.75;text-wrap:pretty}
 .sec p+p{margin-top:4px}
 .sec pre{font:12px/1.65 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--bg);border-radius:8px;padding:10px 12px;overflow-x:auto;margin:6px 0;white-space:pre}
-.sec.extra{background:color-mix(in srgb,var(--week) 14%,transparent);border-radius:10px;padding:10px 12px}
-.sec.extra h4{color:inherit;opacity:.75}
+.sec.extra h4{color:var(--week)}
+.sec.do h4{color:var(--accent)}
+.sec.do>p.it{position:relative;padding-left:24px;cursor:pointer;border-radius:6px;transition:color .15s;-webkit-user-select:none;user-select:none;outline:none}
+.sec.do>p.it::before{content:"";position:absolute;left:1px;top:.42em;width:13px;height:13px;border:1.6px solid var(--accent);border-radius:4px;box-sizing:border-box;transition:background .15s,transform .2s cubic-bezier(.2,1.7,.4,1)}
+.sec.do>p.it::after{content:"";position:absolute;left:5.5px;top:calc(.42em + 2.5px);width:3.5px;height:6.5px;border:solid var(--on-accent);border-width:0 1.8px 1.8px 0;transform:rotate(45deg) scale(0);transition:transform .2s cubic-bezier(.2,1.7,.4,1)}
+.sec.do>p.it.on{color:var(--faint)}
+.sec.do>p.it.on::before{background:var(--accent)}
+.sec.do>p.it.on::after{transform:rotate(45deg) scale(1)}
+.sec.do>p.it:active::before{transform:scale(.85)}
+.sec.do>p.it:focus-visible{box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent)}
+.sec.do.ro>p.it{cursor:default}
 #shK{font-size:12px;color:var(--muted)}
 .sheet h3{margin:0;font-size:19px;line-height:1.4;overflow-wrap:anywhere}
 .sheet .hrow{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px}
@@ -306,7 +377,7 @@ h1{font-family:var(--serif);font-weight:700;font-size:30px;line-height:1.2;margi
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:30;background:var(--ink);color:var(--paper);border-radius:10px;padding:11px 16px;display:flex;gap:18px;align-items:center;font-size:14px;max-width:calc(100% - 32px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .toast button{background:none;border:0;color:var(--week);font-weight:600;cursor:pointer;padding:0}
 
-@media (max-width:760px){
+@container wrap (max-width:728px){
   h1{font-size:25px}
   .sheetcard{padding:18px}
   .hero{grid-template-columns:1fr;gap:20px}
@@ -320,41 +391,47 @@ h1{font-family:var(--serif);font-weight:700;font-size:30px;line-height:1.2;margi
   .next .btn{flex:1 1 100%}
   .ptime .fig{font-size:40px}
 }
-@media (max-width:480px){.row{grid-template-columns:30px minmax(0,1fr) auto 20px;gap:8px}.row .du{display:none}}
+@container wrap (max-width:448px){.row{grid-template-columns:30px minmax(0,1fr) auto 20px;gap:8px}.row .du{display:none}}
+@media (min-width:900px){
+  body{transition:padding-right .2s ease}
+  html.side body{padding-right:420px}
+  html.side .toast{left:calc((100% - 420px) / 2)}
+  .sheet{left:auto;top:0;right:0;bottom:0;width:420px;max-width:none;max-height:none;margin:0;border-radius:0;box-shadow:-1px 0 0 var(--rule),-16px 0 36px -24px rgba(0,0,0,.35);transform:translateX(105%)}
+  .sheet::after{display:none}
+  .sheet.open{transform:none;transition:transform .2s cubic-bezier(.2,.8,.3,1)}
+  .sheet.closing{transition:transform .18s cubic-bezier(.4,0,1,1)}
+  .grab{display:none}
+  .sh-body{padding-top:16px}
+  .sh-tools{top:14px}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-/* 登录 */
 .gate{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background-color:var(--bg);background-image:radial-gradient(var(--dot) 1px,transparent 1.2px);background-size:18px 18px}
-.gate[hidden]{display:none}
 .gate form{width:min(340px,100%);background:var(--paper);border-radius:14px;box-shadow:var(--shadow);padding:26px 24px 22px;display:flex;flex-direction:column;gap:12px}
 .gate h1{font-size:24px;margin:0 0 6px}
-.gate input{font:inherit;font-size:16px;color:var(--ink);background:var(--band);border:0;border-radius:9px;padding:12px 14px;width:100%}
+.gate input{font:inherit;font-size:16px;color:var(--ink);background:var(--band);border:0;border-radius:9px;padding:12px 14px;width:100%;box-sizing:border-box}
 .gate .btn{width:100%}
 .gate .err{min-height:1.2em;margin:0;font-size:13px;color:var(--danger)}
-.ask .tool{font-size:12px;color:var(--accent);margin:2px 0 8px}
-.ask .tool::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-right:6px;vertical-align:1px}
 </style>
-</head>
-<body>
 
-<div class="wrap">
+<div class="wrap" id="wrap">
   <header class="mast">
     <div>
       <div class="eyebrow">黑马程序员 · 新版 Javaweb</div>
       <h1>200 节打卡表</h1>
     </div>
-    <div class="r"><span class="fig" id="todayLbl"></span></div>
+    <div class="r"><span class="fig" id="todayLbl"></span><span class="sync" id="sync" hidden></span></div>
   </header>
   <div class="banner" id="banner" hidden></div>
 
   <section class="sheetcard hero">
     <div>
       <div class="big" aria-label="已学节数"><span id="sDone">–</span><small>/ 200</small><span class="pct" id="sPct"></span></div>
-      <p class="verdict" id="verdict">正在算进度…</p>
+      <p class="verdict" id="verdict"></p>
       <div class="facts" id="facts"></div>
     </div>
     <div class="map">
       <h2><span>全部 200 节</span></h2>
-      <div class="mini" id="mini"></div>
+      <div class="mini" id="mini" aria-hidden="true"></div>
       <div class="phases" id="phaseStrip"></div>
     </div>
   </section>
@@ -364,15 +441,14 @@ h1{font-family:var(--serif);font-weight:700;font-size:30px;line-height:1.2;margi
       <div class="k" id="nK">下次学</div>
       <div class="ptime" id="pTime"></div>
       <div class="plist" id="pList"></div>
-      <details class="prep" id="prep"><summary id="prepSum">这次的预习和动手</summary><div id="prepBody"></div></details>
       <div class="go"><span id="nA"></span><button class="btn light" type="button" id="nBtn" disabled>看完了，打卡</button></div>
     </div>
     <div class="side">
     <div class="weeks">
-      <h2><span>近 8 周每周节数</span><span class="goal">目标<button type="button" id="gMinus" aria-label="目标减一">−</button><span class="fig" id="gVal">10</span><button type="button" id="gPlus" aria-label="目标加一">+</button></span></h2>
+      <h2><span>近 8 周每周节数<span class="streak" id="streak" hidden></span></span><span class="goal">目标<button type="button" id="gMinus" aria-label="目标减一">−</button><span class="fig" id="gVal">10</span><button type="button" id="gPlus" aria-label="目标加一">+</button></span></h2>
       <svg class="chart" id="chart" viewBox="0 0 320 120" aria-label="近 8 周每周节数"></svg>
     </div>
-    <div class="quiz" id="quiz" hidden></div>
+    <div class="quiz" id="quiz" role="button" tabindex="0" hidden></div>
     </div>
   </section>
 
@@ -383,10 +459,14 @@ h1{font-family:var(--serif);font-weight:700;font-size:30px;line-height:1.2;margi
   <main id="board"></main>
 </div>
 
+<div class="qpage" id="qpage" role="dialog" aria-modal="true" aria-label="每日一题" tabindex="-1" hidden>
+  <div class="qp-bar"><button class="qp-back" type="button" id="qpBack" aria-label="返回"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg></button></div>
+  <div class="qp-body" id="qpBody"></div>
+</div>
 <div class="scrim" id="scrim" hidden></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT" tabindex="-1" hidden>
   <div class="grab" id="shGrab" aria-hidden="true"><i></i></div>
-  <button class="sh-x" type="button" id="shX" aria-label="关闭"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>
+  <div class="sh-tools"><button type="button" id="shX" aria-label="关闭"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button></div>
   <div class="sh-body" id="shBody">
     <div class="k" id="shK"></div>
     <div class="hrow"><h3 id="shT"></h3><div class="tags" id="shTags"></div></div>
@@ -397,9 +477,127 @@ h1{font-family:var(--serif);font-weight:700;font-size:30px;line-height:1.2;margi
     <div class="acts" id="shActs"></div>
   </div>
 </div>
-<div class="gate" id="gate" hidden><form id="gateForm"><h1>200 节打卡表</h1><input type="password" id="gatePw" autocomplete="current-password" aria-label="密码" placeholder="密码"><p class="err" id="gateErr" role="alert"></p><button class="btn" type="submit" id="gateGo">进入</button></form></div>
 <div class="toast" id="toast" hidden><span id="toastMsg"></span><button type="button" id="toastUndo">撤销</button></div>
 
+<div class="gate" id="gate" hidden><form id="gateForm"><h1>200 节打卡表</h1><input type="password" id="gatePw" autocomplete="current-password" aria-label="密码" placeholder="密码"><p class="err" id="gateErr" role="alert"></p><button class="btn" type="submit" id="gateGo">进入</button></form></div>
+<script>
+// 服务器版：页面原本读写数据、问 AI 用的接口，这里换成调自己的后端（/api/store、/api/events、/api/ai/chat），没登录就弹密码框
+(() => {
+  const $ = id => document.getElementById(id);
+  const subs = new Map();          // 集合 → [{cb, err}]
+  const cache = new Map();         // 集合 → Map(编号 → 内容)
+  let gateWait = null;
+
+  function showGate(){
+    if (!gateWait){
+      let done; gateWait = new Promise(r => done = r); gateWait.done = done;
+      $("gate").hidden = false; $("gateErr").textContent = "";
+      setTimeout(() => $("gatePw").focus(), 0);
+    }
+    return gateWait;
+  }
+  $("gateForm").onsubmit = async e => {
+    e.preventDefault(); const pw = $("gatePw").value; if (!pw) return;
+    const go = $("gateGo"); go.disabled = true; $("gateErr").textContent = "";
+    try {
+      const r = await fetch("/api/login", {method:"POST", credentials:"same-origin", headers:{"Content-Type":"application/json"}, body:JSON.stringify({password:pw})});
+      if (!r.ok){ let m = ""; try { m = (await r.json()).error || ""; } catch(_){} throw new Error(m || "进不去，再试一次"); }
+      $("gate").hidden = true; $("gatePw").value = "";
+      const w = gateWait; gateWait = null; if (w) w.done();
+      refetchAll();
+    } catch(err){ $("gateErr").textContent = err.message === "Failed to fetch" ? "没连上服务器" : err.message; $("gatePw").select(); }
+    finally { go.disabled = false; }
+  };
+
+  async function call(method, path, body){
+    let r;
+    try { r = await fetch(path, {method, credentials:"same-origin", headers: body !== undefined ? {"Content-Type":"application/json"} : {}, body: body !== undefined ? JSON.stringify(body) : undefined}); }
+    catch(e){ throw {code:"unavailable"}; }
+    if (r.status === 401){ showGate(); throw {code:"unavailable"}; }
+    if (r.status === 404 && method === "GET") return null;
+    if (!r.ok){ let m = ""; try { m = (await r.json()).error || ""; } catch(_){} throw {code: r.status === 400 ? "rejected" : "unavailable", message:m}; }
+    return r.status === 204 ? null : r.json();
+  }
+
+  const snapOf = c => ({docs:[...(cache.get(c) || new Map())].map(([id, v]) => ({id, data:() => v})), metadata:{fromCache:false}});
+  const fire = c => (subs.get(c) || []).forEach(s => { try { s.cb(snapOf(c)); } catch(e){ console.error(e); } });
+  async function fetchCol(c){
+    try {
+      const r = await call("GET", "/api/store/" + c);
+      cache.set(c, new Map((r && r.docs || []).map(d => [d.id, d.data])));
+      fire(c);
+    } catch(e){ (subs.get(c) || []).forEach(s => s.err && s.err(e)); }
+  }
+  function refetchAll(){ subs.forEach((_, c) => fetchCol(c)); }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && !gateWait) refetchAll(); });
+
+  function local(c, id, fn){ const m = cache.get(c); if (!m) return; fn(m); fire(c); }
+  const split = p => { const i = p.indexOf("/"); return [p.slice(0, i), p.slice(i + 1)]; };
+
+  const db = {
+    collection: c => ({
+      onSnapshot(cb, err){
+        if (!subs.has(c)) subs.set(c, []);
+        subs.get(c).push({cb, err});
+        if (cache.has(c)) setTimeout(() => cb(snapOf(c)), 0); else fetchCol(c);
+        return () => { const a = subs.get(c) || []; const i = a.findIndex(s => s.cb === cb); if (i >= 0) a.splice(i, 1); };
+      }
+    }),
+    doc(path){
+      if (path.startsWith("ev/")){
+        const [, day, , id] = path.split("/");
+        return { set: data => call("POST", `/api/events/${day}/${id}`, data) };
+      }
+      const [c, id] = split(path), url = `/api/store/${c}/${encodeURIComponent(id)}`;
+      return {
+        async get(){ const v = await call("GET", url); return {exists: v != null, data: () => v}; },
+        onSnapshot(cb, err){
+          return db.collection(c).onSnapshot(s => { const d = s.docs.find(x => x.id === id); cb({exists:!!d, data:() => d ? d.data() : undefined}); }, err);
+        },
+        async set(data){ await call("PUT", url, data); local(c, id, m => m.set(id, data)); },
+        async update(data){ await call("PATCH", url, data); local(c, id, m => m.set(id, Object.assign({}, m.get(id), data))); },
+        async delete(){ await call("DELETE", url); local(c, id, m => m.delete(id)); }
+      };
+    }
+  };
+
+  // 问 AI：后端一行一个 JSON，text 新生成的字 / tool 它改了打卡数据 / error / done
+  const HINT = {bad_key:"服务器上的 DeepSeek key 不对。", no_balance:"DeepSeek 余额不够了。", rate_limited:"问得太密了，过一会儿再问。"};
+  async function sample(input, {signal, onText} = {}){
+    const [rules, ...rest] = input;
+    let r;
+    try { r = await fetch("/api/ai/chat", {method:"POST", credentials:"same-origin", signal, headers:{"Content-Type":"application/json"}, body:JSON.stringify({context:rules.content, messages:rest})}); }
+    catch(e){ throw {code: signal && signal.aborted ? "cancelled" : "network"}; }
+    if (r.status === 401){ showGate(); throw {code:"session_expired"}; }
+    if (r.status === 503) throw {code:"not_granted"};
+    if (!r.ok || !r.body) throw {code:"upstream"};
+    const rd = r.body.getReader(), dec = new TextDecoder();
+    let buf = "", text = "", fail = null, fin = false, changed = false;
+    const line = l => {
+      if (!l.trim()) return; let ev; try { ev = JSON.parse(l); } catch(e){ return; }
+      if (ev.type === "text"){ text += ev.text; onText && onText({text, delta:ev.text}); }
+      else if (ev.type === "tool"){ if (ev.changed) changed = true; if (text && !text.endsWith("\n\n")) text += "\n\n"; }
+      else if (ev.type === "error") fail = ev.code || "upstream";
+      else if (ev.type === "done") fin = true;
+    };
+    try {
+      for (;;){ const {value, done:end} = await rd.read(); if (end) break; buf += dec.decode(value, {stream:true}); const parts = buf.split("\n"); buf = parts.pop(); parts.forEach(line); }
+      line(buf + dec.decode());
+    } catch(e){ throw {code: signal && signal.aborted ? "cancelled" : "network", text}; }
+    finally { if (changed){ fetchCol("lessons"); fetchCol("settings"); } }
+    if (fail || !fin) throw {code: fail === "rate_limited" ? "rate_limited" : "upstream", hint: HINT[fail], text: text.trim()};
+    return {text: text.trim(), truncated:false};
+  }
+
+  const user = {can: async () => true};
+  window.boardApi = {use: async name => {
+    if (name === "db"){ if (gateWait) await gateWait; else { try { await call("GET", "/api/store/settings"); } catch(e){} if (gateWait) await gateWait; } return db; }
+    if (name === "sample") return sample;
+    if (name === "user") return user;
+    return null;
+  }};
+})();
+</script>
 <script>
 // 73–200 节学法数据：来自 study/research/ 的调研稿。lv：k 重点原速 / b 要会可提速 / l 了解倍速 / s 只看结论
 // 每节：[lv, 倍速(0=只看结论), 为什么, 怎么学, [面试题 id], 加餐]
@@ -617,6 +815,9 @@ g11b:["Docker 网络模式？容器之间怎么通信？","bridge（默认）、
 g12:["正向代理和反向代理的区别？Nginx 负载均衡策略？","正向代理代表客户端；反向代理代表服务端，客户端不知道背后有几台服务器。负载均衡：轮询、weight、ip_hash、least_conn。502 一般是后端挂了。",1],
 g13:["Docker 和虚拟机的区别？","容器共享宿主机内核，靠 namespace 隔离、cgroup 限制资源，秒级启动；虚拟机跑完整操作系统，隔离更彻底但更重。",0]
 };
+// 1–72 节的面试题，按节挂在 OLDQ 上
+Object.assign(QS, {"o01":["HTML、CSS、JS 各负责什么？为什么要分开写？","HTML 管结构和内容，CSS 管样式，JS 管行为。分开后内容和样式各改各的，好复用、好维护，也方便多人协作。",0],"o02":["块级元素和行内元素有什么区别？","块级（div、p、h1）独占一行，能设宽高；行内（span、a）不换行，宽高由内容撑开，设 width/height 无效；inline-block 既不换行又能设宽高。",0],"o03":["CSS 有哪几种引入方式？优先级怎么排？","行内 style 属性、内部 \u003cstyle>、外部 \u003clink> 引入 .css 文件。行内最高，内部和外部谁写在后面谁生效。项目里一般用外部样式。",0],"o04":["CSS 选择器的优先级怎么算？","!important > 行内样式 > id 选择器 > 类、属性、伪类 > 元素选择器 > 通配符；同一级别后写的覆盖先写的。",0],"o05":["HTML 里相对路径和绝对路径怎么写？","绝对路径是完整 URL 或以 / 开头、从站点根找；相对路径相对当前文件，./ 是当前目录，../ 是上一级。部署到子路径下时，以 / 开头的路径容易找不到。",0],"o06":["盒子模型由哪几部分组成？box-sizing 有什么用？","从里到外是 content、padding、border、margin。默认 width 只算 content；box-sizing:border-box 让 width 包含 padding 和 border，布局更好算。",0],"o07":["flex 布局常用哪几个属性？","容器上 display:flex；justify-content 控制主轴对齐，align-items 控制交叉轴对齐，flex-direction 改方向，flex-wrap 控制换行；子项用 flex:1 分剩余空间。",0],"o08":["form 的 action 和 method 分别干什么？","action 是提交地址，method 决定用 GET（参数拼在 URL 上）还是 POST（放在请求体里）。表单项要有 name 属性才会被提交。",0],"o09":["input 常见的 type 有哪些？radio 怎么做成单选？","text、password、radio、checkbox、file、date、number、hidden 等。同一组 radio 的 name 相同才互斥，value 是提交的值；用 label 关联后点文字也能选中。",0],"o10":["script 标签放在哪？defer 和 async 有什么区别？","放在 body 末尾或加 defer，避免阻塞页面渲染、拿不到 DOM。defer 在 HTML 解析完后按顺序执行；async 下载完立刻执行，不保证顺序。",0],"o11":["var、let、const 的区别？","var 是函数作用域，能重复声明，有变量提升；let 和 const 是块级作用域；const 不能重新赋值，但对象里面的内容可以改。现在一般只用 let 和 const。",1],"o12":["== 和 === 的区别？","== 会先做类型转换再比较，'1' == 1 为 true；=== 要求类型和值都相同。写代码统一用 ===。",0],"o13":["箭头函数和普通函数有什么区别？","写法更短；没有自己的 this，用的是外层的 this；不能当构造函数，也没有 arguments。Vue 选项式写法里 methods 别用箭头函数，不然 this 不是组件实例。",0],"o14":["JSON 和 JS 对象有什么区别？怎么互相转换？","JSON 是一种字符串格式，键必须用双引号，不能有函数和 undefined。JSON.stringify 把对象转成字符串，JSON.parse 把字符串转回对象。前后端交互传的就是 JSON。",1],"o15":["什么是 DOM？怎么拿到页面元素？","DOM 是浏览器把 HTML 解析出来的对象树，JS 通过它读写页面。querySelector / querySelectorAll 按 CSS 选择器取，getElementById 按 id 取，再改 textContent、innerHTML 或 style。",0],"o16":["addEventListener 和直接给 onclick 赋值有什么区别？","onclick 只能绑一个处理函数，后赋值的覆盖前面的；addEventListener 能绑多个，也能用 removeEventListener 解绑。常见事件有 click、input、change、submit、keydown、load。",0],"o17":["JS 模块化怎么写？有什么好处？","script 加 type=\"module\"，用 export 导出、import 导入。每个模块有自己的作用域，不污染全局，也更好拆分和复用。",0],"o18":["Vue 的核心思想是什么？比直接操作 DOM 好在哪？","数据驱动视图：改数据，页面自动更新，不用手写 DOM 操作。createApp 里写 data 和方法，再挂载到页面元素上，用 {{ }} 插值显示数据。",0],"o19":["v-for 为什么要加 key？","key 是每一项的唯一标识，列表变化时 Vue 靠它判断哪些节点能复用、该怎么移动。用 index 当 key，插入或删除时会错位，应该用数据的 id。",1],"o20":["v-if 和 v-show 有什么区别？","v-if 条件为假时元素根本不渲染，切换开销大；v-show 始终渲染，只切换 display:none。频繁切换用 v-show，很少变的用 v-if。",1],"o21":["v-model 是怎么实现双向绑定的？","它是语法糖，等于 :value 绑定数据，加上 @input 把输入的值写回数据。v-bind 简写是冒号，v-on 简写是 @。",0],"o22":["什么是 Ajax？同步和异步有什么区别？","Ajax 是不刷新整个页面、在后台和服务器交换数据，然后局部更新页面。异步请求发出去后代码接着往下走，结果回来再处理，页面不会卡住。现在一般用 axios 或 fetch。",1],"o23":["async/await 是什么？","Promise 的语法糖：await 等一个 Promise 的结果，让异步代码写起来像同步。只能在 async 函数里用，出错用 try/catch 捕获。",0],"o24":["什么是跨域？怎么解决？","浏览器的同源策略规定协议、域名、端口有一个不同就算跨域，响应会被拦下。常见解决办法：后端开 CORS（Spring 用 @CrossOrigin 或全局配置），Nginx 反向代理，开发时用 Vite 的 proxy。",1],"o25":["Maven 是什么？解决了什么问题？","项目管理和构建工具。在 pom.xml 里写坐标就能自动下载依赖；统一项目目录结构；提供编译、测试、打包的标准流程。",0],"o26":["Maven 仓库有哪几种？找依赖的顺序是什么？","本地仓库、私服、中央仓库。先找本地，没有再找私服，再没有去中央仓库下载，下载后存到本地。国内一般配阿里云镜像加速。",0],"o27":["Maven 坐标由什么组成？","groupId（组织或公司）、artifactId（项目名）、version（版本），三者唯一确定一个 jar。版本带 SNAPSHOT 是开发版，RELEASE 是稳定版。",0],"o28":["依赖传递是什么？依赖冲突怎么处理？","A 依赖 B、B 依赖 C，A 会自动拿到 C。版本冲突时路径短的优先，路径一样先声明的优先；可以用 exclusions 排除不要的依赖，用 mvn dependency:tree 或 Maven Helper 插件查看。",1],"o29":["Maven 的生命周期有哪些阶段？","有 clean、default、site 三套。常用的是 clean、compile、test、package、install、deploy，执行后面的阶段会先跑完前面的。install 装进本地仓库，deploy 推到私服。",1],"o30":["单元测试是什么？JUnit 怎么用？","测试最小的代码单元（一般是一个方法）是否正确。JUnit 5 用 @Test 标测试方法，测试类放在 src/test/java，类名以 Test 结尾，用 mvn test 运行。",0],"o31":["JUnit 5 常用哪些注解和断言？","@Test；@BeforeEach / @AfterEach 在每个测试方法前后执行；@BeforeAll / @AfterAll 在全部方法前后执行，要 static；@ParameterizedTest 参数化测试；@DisplayName 起名。断言有 assertEquals、assertTrue、assertThrows。",0],"o32":["测试覆盖率是什么？越高越好吗？","被测试执行到的代码占比，可以按行或按分支算，IDEA 里用 Run with Coverage 看。覆盖率高不代表没 bug，关键是覆盖到边界值和异常情况。",0],"o33":["Maven 依赖的 scope 有哪些？","compile 是默认值，哪都有效；test 只在测试时有效，比如 JUnit；provided 编译时有、运行时由环境提供，比如 Lombok；runtime 运行时才需要，比如 JDBC 驱动。",1],"o34":["Spring Boot 比直接用 Spring 好在哪？","起步依赖一次引入一整组依赖；自动配置省掉大量配置；内嵌 Tomcat，打成 jar 直接运行。核心是约定大于配置。",1],"o35":["Spring Boot 项目为什么不用单独装 Tomcat？","spring-boot-starter-web 自带内嵌 Tomcat，main 方法启动时就把 Web 服务器一起启动了，默认端口 8080，用 server.port 改。打包后 java -jar 就能跑。",0],"o36":["HTTP 协议有什么特点？","基于 TCP，请求-响应模型，无状态：每次请求互相独立，服务器不记得你是谁，所以要靠 Cookie、Session 或令牌维持登录。HTTPS 是在 HTTP 下面加了一层 TLS 加密。",1],"o37":["HTTP 请求由哪几部分组成？常见的请求头有哪些？","请求行（方法、URL、协议版本）、请求头、空行、请求体。常见请求头：Host、User-Agent、Content-Type、Accept、Cookie、Authorization。",0],"o38":["常见的 HTTP 状态码有哪些？","200 成功；301/302 重定向；304 用缓存；400 参数有误；401 没登录；403 没权限；404 找不到；405 请求方法不对；500 服务器内部错误；502 网关后面的服务挂了。",1],"o39":["@RequestMapping 和 @GetMapping 这些有什么关系？","@RequestMapping 映射请求路径，能加在类和方法上；@GetMapping、@PostMapping、@PutMapping、@DeleteMapping 是限定了请求方法的简写。",0],"o40":["三层架构是哪三层？为什么要分层？","Controller 接收请求、返回响应；Service 写业务逻辑；Dao/Mapper 负责访问数据。每层职责单一，好复用、好维护、好测试，这就是高内聚、低耦合。",1],"o41":["什么是 IOC 和 DI？","IOC 是控制反转：对象由 Spring 容器创建和管理，不再自己 new。DI 是依赖注入：容器把需要的对象自动注入进来。目的都是解耦。",1],"o42":["@Autowired 和 @Resource 有什么区别？同类型有多个 Bean 怎么办？","@Autowired 是 Spring 的注解，按类型注入；@Resource 是 JDK 的注解，默认按名称注入。同类型多个 Bean 时用 @Primary、@Qualifier 指定名字，或者 @Resource(name=...)。更推荐构造器注入。",1],"o43":["@Component 有哪些衍生注解？Bean 是怎么被扫描到的？","@Controller、@Service、@Repository 本质都是 @Component。@SpringBootApplication 里带了 @ComponentScan，默认扫描启动类所在包及其子包，放在外面的类扫不到。",0],"o44":["什么是关系型数据库？SQL 分成哪几类？","用二维表存数据、表和表之间有关联的数据库，用 SQL 操作。SQL 分 DDL（定义库和表）、DML（增删改）、DQL（查询）、DCL（用户和权限）。",0],"o45":["MySQL 常见的约束有哪些？","主键 primary key（非空且唯一，常配 auto_increment）、not null、unique、default、foreign key。项目里一般不建物理外键，靠代码维护逻辑外键。",1],"o46":["char 和 varchar 有什么区别？金额用什么类型？","char 定长，不够补空格，读写快；varchar 变长，按实际长度存。金额用 decimal，float 和 double 会丢精度；时间用 datetime。",1],"o47":["建表时一般会加哪些基础字段？","主键 id（自增）、create_time、update_time，按需加逻辑删除标记。字段类型和长度按业务定，并写上注释。",0],"o48":["delete、truncate、drop 有什么区别？","delete 删数据，可以带 where，能回滚，自增值不重置；truncate 清空整张表，自增重置，不能带 where；drop 连表结构一起删掉。",1],"o49":["为什么不建议写 select *？","会查出用不到的字段，浪费网络和内存；用不上覆盖索引；表结构一改，代码容易出问题。应该写明需要的字段。",0],"o50":["SQL 里怎么判断 null？like 的通配符有哪些？","用 is null / is not null，不能写 = null。like 里 % 匹配任意个字符，_ 匹配一个字符。between 两端都包含，in 匹配多个值。",0],"o51":["where 和 having 有什么区别？","where 在分组前过滤，不能用聚合函数；having 在分组后过滤，可以用聚合函数。执行顺序是 from、where、group by、having、select、order by、limit。",1],"o52":["count(*)、count(1)、count(字段) 有什么区别？","count(*) 和 count(1) 都统计总行数，包含 null，性能基本一样，推荐 count(*)；count(字段) 不统计这个字段为 null 的行。",1],"o53":["limit 分页怎么写？深分页有什么问题？","limit 起始索引, 每页条数，起始索引 = (页码 - 1) × 每页条数。页码很大时要扫描并丢弃前面所有行，很慢；可以改成 where id > 上一页最后一个 id 再 limit，或者用子查询先查 id。",1],"o54":["JDBC 的基本步骤是什么？","注册驱动、获取连接、创建 Statement 或 PreparedStatement、执行 SQL、处理结果、释放资源。释放资源用 try-with-resources 最省事。",0],"o55":["ResultSet 怎么用？","next() 把光标移到下一行，返回有没有数据；getXxx(列名) 取值；把每行封装成对象放进 List；用完要关闭。MyBatis 帮你做的就是这件事。",0],"o56":["什么是 SQL 注入？PreparedStatement 为什么能防住？","把用户输入直接拼进 SQL，导致 SQL 的语义被改掉，比如密码填 ' or '1'='1 就能登录。PreparedStatement 用 ? 占位，参数只当值传，不参与 SQL 编译；还能复用编译结果，性能更好。",1],"o57":["MyBatis 是什么？比 JDBC 好在哪？","持久层框架。SQL 写在注解或 XML 里，参数和结果自动映射成对象，省掉 JDBC 的模板代码。@Mapper 接口在运行时由 MyBatis 生成代理对象。",1],"o58":["MyBatis 怎么在控制台看到执行的 SQL？","配置 mybatis.configuration.log-impl=org.apache.ibatis.logging.stdout.StdOutImpl，就会打印 SQL 和参数。顺手开启 map-underscore-to-camel-case，自动做下划线转驼峰。",0],"o59":["为什么要用数据库连接池？常见的有哪些？","创建连接很耗时，连接池提前建好一批连接复用，用完归还，还能限制最大连接数。Spring Boot 默认 HikariCP，国内也常用 Druid，它带监控。",1],"o60":["#{} 和 ${} 有什么区别？","#{} 是预编译占位符，会变成 ?，能防 SQL 注入；${} 是直接拼字符串，有注入风险，只在表名、排序字段这类没法用占位符的地方用。",1],"o61":["MyBatis 新增数据后怎么拿到自增主键？","加 @Options(useGeneratedKeys = true, keyProperty = \"id\")，XML 里也是这两个属性。插入后自增的 id 会回填到传进去的对象里。",0],"o62":["MyBatis 的方法有多个参数时怎么传？","用 @Param 给每个参数起名，或者把参数封装成对象或 Map。Spring Boot 编译时带 -parameters，可以省略 @Param。",0],"o63":["数据库字段名和实体类属性名不一致怎么办？","三种办法：SQL 里起别名；用 @Results 或 resultMap 手动映射；开启驼峰命名自动映射，dept_id 自动对应 deptId。",0],"o64":["MyBatis 的 XML 映射文件有哪些规范？","namespace 要和 Mapper 接口的全类名一致；SQL 语句的 id 和方法名一致；resultType 写单条记录的类型；XML 和接口同包同名，或者配置 mapper-locations。",0]});
+const OLDQ = {"3":["o01"],"5":["o02"],"6":["o03"],"7":["o04"],"8":["o05"],"10":["o06"],"11":["o07"],"12":["o08"],"13":["o09"],"18":["o10"],"19":["o11","o12"],"20":["o13"],"21":["o14"],"22":["o15"],"23":["o16"],"24":["o17"],"25":["o18"],"26":["o19"],"27":["o20"],"28":["o21"],"29":["o22","o23"],"30":["o24"],"32":["o25","o26"],"33":["o27"],"34":["o28","o29"],"35":["o30"],"36":["o31"],"37":["o32"],"38":["o33"],"41":["o34"],"42":["o35"],"43":["o36"],"44":["o37"],"45":["o38"],"46":["o39"],"47":["o40"],"48":["o41"],"49":["o42","o43"],"51":["o44"],"53":["o45"],"54":["o46"],"55":["o47"],"57":["o48"],"58":["o49"],"59":["o50"],"60":["o51","o52"],"61":["o53"],"62":["o54"],"63":["o55"],"64":["o56"],"65":["o57"],"66":["o58"],"67":["o59"],"68":["o60"],"69":["o61"],"70":["o62"],"71":["o63"],"72":["o64"]};
 
 // 每个模块一句话
 const MODNOTE = {
@@ -645,7 +846,7 @@ const PHASES = [
   {name:"前端实战", short:"前端实战", mods:[["Vue 工程化 · ElementPlus",153,159],["Tlias 前端页面",160,181]]},
   {name:"部署上线", short:"部署", mods:[["Linux",182,190],["Docker · 完结",191,200]]},
 ];
-const DEFAULT_RATE = 10, DEFAULT_GOAL = 10;
+const DEFAULT_GOAL = 10;
 const secs = t => { const [m,s] = t.split(":").map(Number); return m*60+s; };
 const TOTAL_SEC = CAT.reduce((a,r)=>a+secs(r[1]),0);
 const MAX_SEC = Math.max(...CAT.map(r=>secs(r[1])));
@@ -662,6 +863,7 @@ const hrsNum = s => s>=3600 ? [(s/3600).toFixed(1),"小时"] : [String(Math.roun
 const hrs = s => hrsNum(s).join(" ");
 const $ = id => document.getElementById(id);
 const LV = {k:"重点",b:"要会",l:"了解",s:"只看结论"};
+const qsOf = n => { const x = g(n); return x ? x.qs : (OLDQ[n] || []); };
 const g = n => { const r = GUIDE[n]; return r ? {lv:r[0], sp:r[1], why:r[2], tip:r[3]||"", qs:r[4]||[], extra:r[5]||""} : null; };
 const spTxt = v => v===0 ? "看结论" : v===1 ? "原速" : v+"x";
 const lvTxt = x => x.lv==="k" ? "重点 · 原速跟敲" : x.lv==="s" ? "只看结论" : `${LV[x.lv]} · ${spTxt(x.sp)}`;
@@ -684,10 +886,31 @@ function tipNode(t){
   flush(); return w;
 }
 
-let done = new Map();   // 节号 -> {date|null}
+let done = new Map();   // 节号 -> {date|null}，= 服务器上的 srv 叠上还没写完的 outbox
+let srv = new Map();    // 最近一次从服务器读到的
+let outbox = new Map(); // 节号 -> 日期 | null（取消）；写成功才删，存 localStorage，刷新后接着发
 let pending = new Set();
 let goal = DEFAULT_GOAL;
-let writable = false, loaded = false;
+let db = null, writable = false, loaded = false, haveData = false;
+let fx = null;          // 刚打卡/取消的那一节，下一次 render 做一次动效
+const okDate = d => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d);
+function recompute(){
+  const m = new Map(srv);
+  outbox.forEach((d, n) => { if (d === null) m.delete(n); else m.set(n, {date:d}); });
+  done = m; pending = new Set(outbox.keys());
+}
+const saveOutbox = () => { try { localStorage.setItem("outbox", JSON.stringify([...outbox])); } catch(e){} };
+const saveCache = () => { try { localStorage.setItem("cache.v1", JSON.stringify({srv:[...srv].map(([n,v]) => [n, v.date]), goal})); } catch(e){} };
+try {
+  const c = JSON.parse(localStorage.getItem("cache.v1") || "null");
+  if (c && Array.isArray(c.srv)){
+    c.srv.forEach(a => { if (Array.isArray(a) && Number.isInteger(a[0]) && a[0]>=1 && a[0]<=200) srv.set(a[0], {date: okDate(a[1]) ? a[1] : null}); });
+    if (typeof c.goal === "number" && c.goal >= 1 && c.goal <= 60) goal = c.goal;
+    haveData = true;
+  }
+  JSON.parse(localStorage.getItem("outbox") || "[]").forEach(a => { if (Array.isArray(a) && Number.isInteger(a[0]) && a[0]>=1 && a[0]<=200 && (a[1] === null || okDate(a[1]))) outbox.set(a[0], a[1]); });
+} catch(e){}
+recompute();
 let view = "grid", closed = {};
 try { view = localStorage.getItem("view") || "grid"; closed = JSON.parse(localStorage.getItem("closed")||"{}"); } catch(e){}
 
@@ -700,9 +923,9 @@ function stats(){
   const dated = [...done.values()].map(v=>v.date).filter(Boolean);
   const week = dated.filter(d=>d>=wk && d<=t).length;
   let doneSec = 0; done.forEach((_,n)=>doneSec+=secs(CAT[n-1][1]));
-  // 速度：近 4 周有日期的打卡；打卡不满 8 次时按每周 10 节
+  // 速度：近 4 周有日期的打卡；打卡不满 8 次时按每周目标算
   const from = addDays(t,-27), recent = dated.filter(d=>d>=from && d<=t);
-  let rate = DEFAULT_RATE, real = false, span = 0;
+  let rate = goal, real = false, span = 0;
   if (dated.length >= 8 && recent.length) {
     const first = recent.reduce((a,b)=>a<b?a:b);
     span = Math.round((toUTC(t)-toUTC(first))/864e5) + 1;
@@ -711,23 +934,34 @@ function stats(){
   const remain = 200 - done.size;
   const eta = remain===0 ? null : addDays(t, Math.ceil(remain/rate*7));
   const bars = []; for(let i=7;i>=0;i--){ const s = addDays(wk,-7*i), e = addDays(s,6); bars.push({s, v: dated.filter(d=>d>=s&&d<=e).length}); }
-  return {t,wk,week,doneSec,rate,real,span,remain,eta,bars};
+  // 连续达标周数：本周达标就从本周算起，没达标从上周算起；没达标的周安静归零
+  let streak = 0;
+  for (let s0 = week >= goal ? wk : addDays(wk,-7); streak < 200; s0 = addDays(s0,-7)){
+    const e = addDays(s0,6); if (dated.filter(d=>d>=s0&&d<=e).length >= goal) streak++; else break;
+  }
+  return {t,wk,week,doneSec,rate,real,span,remain,eta,bars,streak};
 }
 
 function renderStats(){
   const s = stats();
   $("todayLbl").textContent = `${md(s.t)} ${WD[new Date(toUTC(s.t)).getUTCDay()]}`;
-  $("sDone").textContent = done.size;
-  $("sPct").textContent = Math.round(done.size/2) + "%";
   $("gVal").textContent = goal;
   const v = $("verdict"); v.textContent = "";
+  const sd = $("sDone");
+  if (!haveData){ sd.textContent = "–"; $("sPct").textContent = ""; $("facts").textContent = ""; $("chart").innerHTML = ""; $("streak").hidden = true; return; }
+  if (sd.textContent !== String(done.size)){
+    sd.textContent = done.size;
+    if (fx){ sd.classList.remove("up","dn"); void sd.offsetWidth; sd.classList.add(fx.dir > 0 ? "up" : "dn"); }
+  }
+  $("sPct").textContent = Math.round(done.size/2) + "%";
+  $("streak").hidden = !s.streak; $("streak").textContent = s.streak ? `连续 ${s.streak} 周达标` : "";
   if (s.remain===0) v.append("200 节全部学完。");
   else {
     const left = goal - s.week;
     v.append("本周学了 ", el("b",null,s.week+" 节"), left>0? `，离目标还差 ${left} 节。` : "，本周目标已完成。");
     v.append(el("br"));
     const yr = s.eta.slice(0,4) !== s.t.slice(0,4);
-    v.append(s.real? `按近 ${Math.min(28,s.span)} 天每周约 ${s.rate.toFixed(1)} 节的速度，` : "按每周 10 节算，", el("b",null,cn(s.eta, yr)), " 学完。");
+    v.append(s.real? `按近 ${Math.min(28,s.span)} 天每周约 ${s.rate.toFixed(1)} 节的速度，` : `按每周 ${goal} 节算，`, el("b",null,cn(s.eta, yr)), " 学完。");
   }
   const f = $("facts"); f.textContent = "";
   const fact = (num, label) => { const sp=el("span"); sp.append(el("b",null,num), label); f.append(sp); };
@@ -737,16 +971,26 @@ function renderStats(){
   if (s.remain){ const [h3,u3] = hrsNum(est); fact(h3, u3+"按建议倍速就够"); }
   const [h2,u2] = hrsNum(s.doneSec); fact(h2, u2+"已看完");
 
-  const W=320, H=120, top=16, base=98, bw=W/8;
+  const W=320, H=120, top=18, base=96, pad=14, step=(W-pad*2)/7;
   const max = Math.max(goal, ...s.bars.map(b=>b.v), 1);
   const y = v => base - v/max*(base-top);
-  let svg = "";
+  const pts = s.bars.map((b,i) => [pad + i*step, y(b.v)]);
   const gy = y(goal).toFixed(1);
+  // 平滑折线：Catmull-Rom 转三次贝塞尔，纵向夹在 [top, base] 里不冲出去
+  const clampY = v => Math.min(base, Math.max(top-6, v));
+  const seg = (p0,p1,p2,p3) => { const c1 = [p1[0]+(p2[0]-p0[0])/6, clampY(p1[1]+(p2[1]-p0[1])/6)], c2 = [p2[0]-(p3[0]-p1[0])/6, clampY(p2[1]-(p3[1]-p1[1])/6)]; return `C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`; };
+  const path = (from, to) => { let d = `M${pts[from][0].toFixed(1)},${pts[from][1].toFixed(1)}`; for (let i=from;i<to;i++) d += seg(pts[Math.max(0,i-1)], pts[i], pts[i+1], pts[Math.min(7,i+2)]); return d; };
+  let svg = `<defs><linearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--accent);stop-opacity:.22"/><stop offset="1" style="stop-color:var(--accent);stop-opacity:0"/></linearGradient></defs>`;
   svg += `<line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--rule)" stroke-width="1"/>`;
+  svg += `<path d="${path(0,7)}L${pts[7][0].toFixed(1)},${base}L${pts[0][0].toFixed(1)},${base}Z" fill="url(#trendFill)"/>`;
+  svg += `<path d="${path(0,6)}" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const nowC = s.week >= goal ? "--accent" : "--week";
+  svg += `<path d="M${pts[6][0].toFixed(1)},${pts[6][1].toFixed(1)}${seg(pts[5],pts[6],pts[7],pts[7])}" fill="none" stroke="var(${nowC})" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="1 5"/>`;
   s.bars.forEach((b,i)=>{
-    const cur = i===7, h = b.v? Math.max(3, base-y(b.v)) : 2, x = i*bw + 7, w = bw-14, cx = x+w/2;
-    svg += `<rect x="${x.toFixed(1)}" y="${(base-h).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="var(${cur?"--week":(b.v>=goal?"--accent":"--accent-2")})" opacity="${b.v?1:.35}"/>`;
-    if (b.v) svg += `<text x="${cx.toFixed(1)}" y="${(base-h-4).toFixed(1)}" text-anchor="middle" style="fill:var(--ink);font-weight:600">${b.v}</text>`;
+    const cur = i===7, [cx, cy] = pts[i];
+    if (cur) svg += `<circle class="nowpt${fx ? " pop" : ""}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.5" fill="var(${nowC})" stroke="var(--paper)" stroke-width="2"/>`;
+    else svg += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${b.v?3:2.2}" fill="var(--paper)" stroke="var(${b.v?"--accent":"--rule"})" stroke-width="1.8"/>`;
+    if (b.v) svg += `<text x="${cx.toFixed(1)}" y="${(cy-9).toFixed(1)}" text-anchor="middle" style="fill:var(${cur?"--ink":"--muted"});font-weight:600">${b.v}</text>`;
     svg += `<text x="${cx.toFixed(1)}" y="${H-5}" text-anchor="middle"${cur?' style="fill:var(--ink)"':''}>${cur?"本周":md(b.s)}</text>`;
   });
   svg += `<line x1="0" x2="${W}" y1="${gy}" y2="${gy}" stroke="var(--muted)" stroke-dasharray="3 4" stroke-width="1"/>`;
@@ -755,14 +999,13 @@ function renderStats(){
 }
 
 function renderMini(){
-  const s = stats(), nx = nextN();
+  const s = stats(), nx = haveData ? nextN() : null;
   const mini = $("mini"); mini.textContent = "";
   for (let i=1;i<=200;i++){
     const d = done.get(i), inWk = d && d.date && d.date>=s.wk && d.date<=s.t;
-    const b = el("button"); b.type="button";
+    const b = el("i");
     b.className = (phaseIndex(i)%2 ? "alt":"") + (d?" done":"") + (inWk?" wk":"") + (i===nx?" nx":"");
-    b.title = `${i}. ${CAT[i-1][0]}`; b.setAttribute("aria-label", `跳到第 ${i} 节`);
-    b.onclick = () => jumpTo(i);
+    b.title = `${i}. ${CAT[i-1][0]}`;
     mini.append(b);
   }
   const strip = $("phaseStrip"); strip.textContent = "";
@@ -770,6 +1013,13 @@ function renderMini(){
   PHASES.forEach((p,k)=>{ const a=p.mods[0][1], z=p.mods[p.mods.length-1][2]; const sp=el("span", k===cur?"on":"", p.short); sp.style.flex = String(z-a+1); strip.append(sp); });
 }
 
+// 缩略图整块可点：按点的位置换算成第几节，点在格子缝里也算
+$("mini").onclick = e => {
+  const r = $("mini").getBoundingClientRect(); if (!r.width) return;
+  const c = Math.min(19, Math.max(0, Math.floor((e.clientX - r.left) / r.width * 20)));
+  const w = Math.min(9, Math.max(0, Math.floor((e.clientY - r.top) / r.height * 10)));
+  jumpTo(w*20 + c + 1);
+};
 function jumpTo(n){
   const {m} = moduleOf(n), key = m[1]+"";
   if (closed[key]) { closed[key]=false; try{localStorage.setItem("closed",JSON.stringify(closed));}catch(e){} renderBoard(); }
@@ -782,7 +1032,8 @@ function planList(){ const out=[]; for (let i=1;i<=200 && out.length<PLAN_N;i++)
 function renderNext(){
   const ns = planList(), btn = $("nBtn"), list = $("pList"), pt = $("pTime");
   list.textContent = ""; pt.textContent = "";
-  if (!ns.length){ $("nK").textContent = "全部学完"; pt.append(el("span","fig","200"), el("span","u","节都打卡了")); $("prep").hidden = true; btn.hidden = true; $("nA").hidden = true; return; }
+  if (!haveData){ $("nK").textContent = "下次学"; btn.disabled = true; return; }
+  if (!ns.length){ $("nK").textContent = "全部学完"; pt.append(el("span","fig","200"), el("span","u","节都打卡了")); btn.hidden = true; $("nA").hidden = true; return; }
   const last = ns[ns.length-1], contig = last-ns[0]===ns.length-1;
   $("nK").textContent = ns.length===1 ? `下次学 · 第 ${ns[0]} 节` : contig ? `下次学 · 第 ${ns[0]}–${last} 节` : `下次学 · 第 ${ns.join("、")} 节`;
   const est = ns.reduce((a,n)=>a+estSec(n),0), raw = ns.reduce((a,n)=>a+secs(CAT[n-1][1]),0);
@@ -796,27 +1047,17 @@ function renderNext(){
     b.setAttribute("aria-label", `第 ${n} 节 ${CAT[n-1][0]}${x? "，"+lvTxt(x):""}，看详情`);
     b.onclick = () => openSheet(n); list.append(b);
   });
-  // 预习：带着问题看 / 动手 / 加餐
-  const qs = [], seen = new Set(), dos = [], extras = [];
-  ns.forEach(n => { const x = g(n); if (!x) return;
-    x.qs.forEach(id => { if (!seen.has(id)){ seen.add(id); qs.push([id,n]); } });
-    if (x.tip) dos.push(`第 ${n} 节：` + (x.tip.includes("\n") ? x.tip.split("\n")[0].replace(/[：:]$/,"") + "，代码点开这一节看。" : x.tip));
-    if (x.extra) extras.push(`第 ${n} 节学完：${x.extra}`);
-  });
-  const body = $("prepBody"); body.textContent = "";
-  if (qs.length){ body.append(el("h4",null,"带着这几个问题看，学完能答出来就算过关")); body.append(qaList(qs.slice(0,8), true)); }
-  const ul = (title, items) => { if (!items.length) return; body.append(el("h4",null,title)); const u = el("ul"); items.forEach(t=>u.append(el("li",null,t))); body.append(u); };
-  ul("动手", dos); ul("加餐", extras);
-  const parts = []; if (qs.length) parts.push(`${Math.min(qs.length,8)} 道面试题`); if (dos.length) parts.push(`${dos.length} 个动手`); if (extras.length) parts.push(`${extras.length} 个加餐`);
-  $("prep").hidden = !parts.length; $("prepSum").textContent = "这次的预习 · " + parts.join(" · ");
   $("nA").hidden = false;
-  btn.hidden = false; btn.textContent = `看完 ${ns[0]}，打卡`;
+  btn.hidden = false;
+  if (nLock){ btn.textContent = `${nLock} ✓`; btn.disabled = true; btn.dataset.n = ""; return; }
+  btn.textContent = `看完 ${ns[0]}，打卡`;
   btn.disabled = !writable || !loaded; btn.dataset.n = ns[0];
 }
 
 function renderBoard(){
   const s = stats(), nx = nextN();
   const board = $("board"); board.textContent = "";
+  if (!haveData) return;
   const frag = document.createDocumentFragment();
   for (const p of PHASES){
     const sec = el("section","phase");
@@ -844,7 +1085,7 @@ function renderBoard(){
       for (let i=lo;i<=hi;i++){
         const d = done.get(i), inWk = d && d.date && d.date>=s.wk && d.date<=s.t;
         const b = el("button"); b.type="button";
-        const cls = (d?" done":"")+(inWk?" wk":"")+(i===nx?" nx":"")+(pending.has(i)?" pending":"");
+        const cls = (d?" done":"")+(inWk?" wk":"")+(i===nx?" nx":"")+(pending.has(i)?" pending":"")+(fx && fx.n===i && fx.dir>0?" pop":"");
         const x = g(i);
         b.setAttribute("aria-label", `第 ${i} 节 ${CAT[i-1][0]}，${CAT[i-1][1]}，${x? lvTxt(x)+"，":""}${d? (d.date? cn(d.date)+"学完":"已学") : "没学"}`);
         b.title = `${i}. ${CAT[i-1][0]}（${CAT[i-1][1]}${x? " · "+lvTxt(x):""}）`;
@@ -869,66 +1110,236 @@ function renderBoard(){
   board.append(frag);
 }
 
-// 复习一题：从学完的节里挑面试题，每天换一道；还没学过带题的节时，从下次要学的节里挑
-let quizShift = 0, quizOpen = false, quizKey = "";
+// 每日一题：每天固定一道。按间隔重复挑：翻过的题隔 1/3/7/15/30 天再出，翻满 5 次不再出；
+// 到期的复习题和新题（按课的顺序）隔天轮着出；记录存在 quiz/<日期>，笔记 qnote/<题号>，对话 qchat/<题号>
+const GAPS = [1,3,7,15,30];
+const ICON_EXPAND = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9"/></svg>';
+let quizLog = new Map(), quizLoaded = false, notes = new Map(), quizKey = "", quizFlip = false, picking = false;
+const dayGap = (a, b) => Math.round((Date.parse(b+"T00:00:00Z") - Date.parse(a+"T00:00:00Z")) / 864e5);
+function quizPool(){
+  const pick = ns => { const seen = new Set(), out = []; ns.forEach(n => qsOf(n).forEach(id => { if (QS[id] && !seen.has(id)){ seen.add(id); out.push([id, n]); } })); return out; };
+  let pool = pick([...done.keys()].sort((a,b)=>a-b));
+  if (!pool.length){ const up = []; for (let i=1;i<=200 && up.length<PLAN_N;i++) if (!done.has(i)) up.push(i); pool = pick(up); }
+  return pool;
+}
+function reviewsOf(id, before){ const ds = []; quizLog.forEach((v, d) => { if (v.id === id && v.seen && (!before || d < before)) ds.push(d); }); return ds.sort(); }
+function choose(t){
+  // 复习和新题隔天轮着来：昨天出的是复习题，今天有新题就先出新题
+  const y = new Date(Date.parse(t+"T00:00:00Z") - 864e5).toISOString().slice(0,10), yr = quizLog.get(y);
+  const newFirst = !!(yr && reviewsOf(yr.id, y).length);
+  let best = null, score = -Infinity;
+  quizPool().forEach(([id, n], i) => {
+    const rs = reviewsOf(id, t), c = rs.length; let sc;
+    if (c >= GAPS.length) sc = -1e6 + dayGap(rs[c-1], t);
+    else if (c === 0) sc = newFirst ? 1e5 - i : -i;
+    else { const over = dayGap(rs[c-1], t) - GAPS[c-1]; sc = over >= 0 ? 1000 + over : -1e5 + over; }
+    if (sc > score){ score = sc; best = [id, n]; }
+  });
+  return best;
+}
+function todayQuiz(){
+  const t = today(), rec = quizLog.get(t);
+  if (rec && QS[rec.id]) return {id:rec.id, n:rec.n};
+  const c = choose(t); if (!c) return null;
+  if (db && writable && quizLoaded && !picking){
+    picking = true;
+    db.doc("quiz/"+t).set({id:c[0], n:c[1], q:QS[c[0]][0], seen:false}).catch(()=>{}).finally(() => { picking = false; });
+  }
+  return {id:c[0], n:c[1]};
+}
+function fromLine(id, n){ const f = el("div","from"); f.append(el("span","fig",`第 ${n} 节`), CAT[n-1][0]); if (QS[id][2]) f.append(el("span","hot","高频")); return f; }
 function renderQuiz(){
   const box = $("quiz"); if (!box) return;
-  const pick = ns => { const seen = new Set(), out = []; ns.forEach(n => { const x = g(n); if (x) x.qs.forEach(id => { if (QS[id] && !seen.has(id)){ seen.add(id); out.push([id, n]); } }); }); return out; };
-  let review = true, pool = pick([...done.keys()].sort((a,b)=>a-b));
-  if (!pool.length){ review = false; const up = []; for (let i=1;i<=200 && up.length<PLAN_N;i++) if (!done.has(i)) up.push(i); pool = pick(up); }
-  if (!pool.length){ box.hidden = true; return; }
-  const t = today(); let h = 0; for (const ch of t) h = (h*31 + ch.charCodeAt(0)) >>> 0;
-  const [id, n] = pool[(h + quizShift) % pool.length], q = QS[id];
-  const key = id + "@" + n; if (key !== quizKey){ quizKey = key; quizOpen = false; }
-  box.textContent = "";
-  const hd = el("h2"); hd.append(el("span",null, review ? "复习一题" : "预习一题"));
-  if (pool.length > 1){ const sw = el("button","swap","换一题"); sw.type = "button"; sw.onclick = () => { quizShift++; renderQuiz(); }; hd.append(sw); }
-  const from = el("div","from"); from.append(el("span","fig",`第 ${n} 节`), CAT[n-1][0]); if (q[2]) from.append(el("span","hot","高频"));
-  box.append(hd, from, el("p","q",q[0]));
-  if (quizOpen) box.append(el("p","a",q[1]));
-  else { const rv = el("button","reveal","看答案"); rv.type = "button"; rv.onclick = () => { quizOpen = true; renderQuiz(); }; box.append(rv); }
-  box.hidden = false;
+  if (db && !(loaded && quizLoaded)){ box.hidden = true; return; }
+  const cur = todayQuiz(); if (!cur){ box.hidden = true; quizKey = ""; return; }
+  const key = today() + "|" + cur.id + "@" + cur.n;
+  if (key === quizKey && !box.hidden) return;
+  quizKey = key; quizFlip = false; box.classList.remove("flipped");
+  const q = QS[cur.id]; box.textContent = "";
+  const front = el("div","face front"); front.append(el("p","q",q[0]), fromLine(cur.id, cur.n));
+  const back = el("div","face back"), ex = el("button","qx");
+  ex.type = "button"; ex.tabIndex = -1; ex.setAttribute("aria-label","展开"); ex.innerHTML = ICON_EXPAND;
+  ex.onclick = e => { e.stopPropagation(); openQpage(cur.id, cur.n); };
+  back.append(ex, el("p","a",q[1])); back.inert = true;
+  const flip = el("div","flip"); flip.append(front, back); box.append(flip);
+  box.dataset.id = cur.id; box.setAttribute("aria-label", "每日一题：" + q[0]); box.hidden = false;
 }
-function render(){ renderStats(); renderMini(); renderNext(); renderBoard(); renderQuiz(); }
+function flipQuiz(){
+  const box = $("quiz"); quizFlip = !quizFlip; box.classList.toggle("flipped", quizFlip);
+  const ex = box.querySelector(".qx"); if (ex) ex.tabIndex = quizFlip ? 0 : -1;
+  const fr = box.querySelector(".front"), bk = box.querySelector(".back"); if (fr) fr.inert = quizFlip; if (bk) bk.inert = !quizFlip;
+  const t = today(), rec = quizLog.get(t);
+  if (quizFlip) logEv("flip", {id:box.dataset.id});
+  if (quizFlip && rec && rec.id === box.dataset.id && !rec.seen && db && writable){
+    rec.seen = true; db.doc("quiz/"+t).update({seen:true, seenAt:new Date().toISOString()}).catch(()=>{ rec.seen = false; });
+  }
+}
+$("quiz").onclick = e => { if (!e.target.closest(".qx")) flipQuiz(); };
+$("quiz").onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget){ e.preventDefault(); flipQuiz(); } };
+
+// 展开页：题目和答案、自己的笔记、问 AI、往期
+let qpOpen = false, qpCur = null, qpFocus = null;
+const noteTimers = {};
+function saveNote(id, text){
+  notes.set(id, {text});
+  clearTimeout(noteTimers[id]);
+  noteTimers[id] = setTimeout(() => {
+    delete noteTimers[id];
+    if (!db || !writable) return;
+    const r = text.trim() ? db.doc("qnote/"+id).set({text, at:new Date().toISOString()}) : db.doc("qnote/"+id).delete();
+    r.catch(() => toast("笔记没存上，过会儿再改一下试试"));
+  }, 700);
+}
+function quizRules(id, n){
+  const q = QS[id], {p, m} = moduleOf(n), note = ((notes.get(id) || {}).text || "").trim();
+  return ["你在帮一个软件工程专业的大学生准备 Java 后端实习面试。他在看黑马程序员的 JavaWeb 课程。",
+    `今天复习的面试题出自第 ${n} 节「${CAT[n-1][0]}」（${p.name} · ${m[0]}）：\n${q[0]}\n参考答法：${q[1]}`,
+    note ? "他给这题记的笔记：\n" + note : "",
+    "回答要求：用中文，先给结论再补必要解释，默认 200 字以内，他要求展开时再展开。需要代码时给最短能跑的片段，放进 ``` 代码块。不用标题、加粗和表格。不确定就直说不确定。他自己作答时按面试官的标准批改：先说对不对，再说漏了什么、面试里怎么说更好。你追问他时一次只问一个问题，先不给答案。"].filter(Boolean).join("\n\n");
+}
+const QUIZ_CHIPS = [["讲透这题","把这道题讲透：面试官想听到什么，怎么答更好，常见的追问有哪些。"],["追问我","你当面试官，围绕这道题追问我一个更深的问题，先别给答案，等我答完再批改。"],["项目里的例子","举一个真实项目里会碰到这道题知识点的例子。"]];
+const quizAsk = (id, n) => askSec("Q"+id, {rules:() => quizRules(id, n), chips:QUIZ_CHIPS, ph:"写下你的答案，或者问它", scroller:() => { const P = livePanel("Q"+id); return wideQ() && P ? P.log : $("qpBody"); },
+  done:turns => { if (db && writable) db.doc("qchat/"+id).set({turns:turns.slice(-40), at:new Date().toISOString()}).catch(()=>{}); }});
+function loadChat(key, path){
+  const c = convo(key); if (c.fetched || !db) return; c.fetched = true;
+  db.doc(path).get().then(snap => {
+    const t = snap && snap.exists ? (snap.data() || {}).turns : null;
+    if (!Array.isArray(t) || c.turns.length || c.busy) return;
+    c.turns = t.filter(x => x && (x.role === "user" || x.role === "assistant") && typeof x.content === "string").slice(-40);
+    paintAsk(key);
+  }).catch(() => { c.fetched = false; });
+}
+const mdd = d => { const [, mm, dd] = d.split("-").map(Number); return `${mm}.${dd}`; };
+const wideQ = () => matchMedia("(min-width:920px)").matches;
+function paintQpage(){
+  const {id, n} = qpCur, q = QS[id], B = $("qpBody"); B.textContent = "";
+  const W = el("div","qp-in"), main = el("article","qp-main");
+  main.append(fromLine(id, n), el("h2","qp-q",q[0]), el("p","qp-a",q[1]));
+  const nw = el("div","qp-notes"), ta = el("textarea","qp-note");
+  ta.setAttribute("aria-label","笔记"); ta.value = (notes.get(id) || {}).text || ""; ta.readOnly = !(db && writable);
+  const fit = () => { ta.style.height = "auto"; ta.style.height = Math.max(128, ta.scrollHeight) + "px"; };
+  ta.oninput = () => { fit(); saveNote(id, ta.value); }; queueMicrotask(fit);
+  nw.append(el("h4","qp-lab","笔记"), ta); main.append(nw);
+  const side = el("aside","qp-side"); side.id = "qpAsk"; side.hidden = !(sample && !aiOff);
+  if (sample && !aiOff) side.append(quizAsk(id, n));
+  W.append(main, side);
+  const hist = [...quizLog.entries()].filter(([, v]) => v && QS[v.id]).sort((a, b) => a[0] < b[0] ? 1 : -1);
+  if (hist.length > 1){
+    const hw = el("div","qp-histw"), list = el("div","qp-hist");
+    hist.forEach(([d, v]) => {
+      const b = el("button"); b.type = "button";
+      b.append(el("span","d", d === today() ? "今天" : mdd(d)), el("span","t", QS[v.id][0]));
+      if (v.id === id) b.setAttribute("aria-current","true");
+      b.onclick = () => openQpage(v.id, v.n); list.append(b);
+    });
+    hw.append(el("h4","qp-lab","往期"), list); W.append(hw);
+  }
+  B.append(W); B.scrollTop = 0;
+}
+function openQpage(id, n){
+  if (!(qpOpen && qpCur && qpCur.id === id)) logEv("qpage", {id, n});
+  qpCur = {id, n}; paintQpage(); loadChat("Q"+id, "qchat/"+id);
+  if (qpOpen) return;
+  qpOpen = true; qpFocus = document.activeElement; lockScroll(); pushLayer();
+  const P = $("qpage"); clearTimeout(openQpage.t); P.hidden = false; setInert(); void P.offsetHeight; P.classList.add("on"); P.focus({preventScroll:true});
+}
+function closeQpage(fromPop){
+  if (!qpOpen) return; qpOpen = false;
+  if (fromPop !== true) popLayer(); setInert();
+  const P = $("qpage"); P.classList.remove("on");
+  const fin = () => { if (qpOpen) return; P.hidden = true; $("qpBody").textContent = ""; if (!(sheetOpen && !wide())) unlockScroll(); if (qpFocus && qpFocus.focus) qpFocus.focus({preventScroll:true}); };
+  if (reduceMotion()) fin(); else openQpage.t = setTimeout(fin, 240);
+}
+$("qpBack").onclick = () => closeQpage();
+function render(){ renderStats(); renderMini(); renderNext(); renderBoard(); renderQuiz(); fx = null; }
 
 function setView(v){ view=v; try{localStorage.setItem("view",v);}catch(e){} $("vGrid").setAttribute("aria-pressed",v==="grid"); $("vList").setAttribute("aria-pressed",v==="list"); renderBoard(); }
 $("vGrid").onclick=()=>setView("grid"); $("vList").onclick=()=>setView("list");
 
-// ---- 写入：同一节一次只写一笔 ----
+// ---- 写入：先改界面，后台写；失败隔 1、3、8 秒重试，离线等网络回来，都不行才出横幅 ----
 const queues = new Map();
 function enqueue(k, fn){ const prev = queues.get(k) || Promise.resolve(); const p = prev.then(fn, fn); queues.set(k, p.catch(()=>{})); return p; }
-function writeErr(e){ if (e && e.code==="login") return; showBanner((e && e.message) || "这次没存上，网络好了再点一次。"); }
-// 调后端：没登录就弹出登录层
-async function api(method, path, body){
-  let r;
-  try { r = await fetch(path, {method, credentials:"same-origin", headers: body!==undefined ? {"Content-Type":"application/json"} : {}, body: body!==undefined ? JSON.stringify(body) : undefined}); }
-  catch(e){ throw {code:"network"}; }
-  if (r.status === 401 && path !== "/api/login"){ showGate(); throw {code:"login"}; }
-  if (!r.ok){ let m = ""; try { m = (await r.json()).error || ""; } catch(e){} throw {code:"http_"+r.status, status:r.status, message:m}; }
-  return r.status === 204 ? null : r.json();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const within = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej({code:"timeout"}), ms))]);
+const PERM = ["invalid_argument","not_granted","permission_denied","not_writer"];
+function writeErr(e){
+  if (e && PERM.includes(e.code)){ writable=false; showBanner("你在这里只能看，不能打卡。"); renderNext(); }
+  else showBanner("这次没存上。", () => { showBanner(""); setGoal(goal, true); });
 }
-async function mark(n, date){
-  if (!writable) return;
-  const prev = done.get(n);
-  done.set(n,{date}); pending.add(n); render();
-  try { await enqueue(n, ()=>api("PUT", "/api/lessons/"+n, {date})); }
-  catch(e){ if(prev) done.set(n,prev); else done.delete(n); writeErr(e); }
-  pending.delete(n); render();
+let flushing = false;
+async function flush(){
+  if (flushing || !db || !writable || !outbox.size) return;
+  flushing = true; let failed = false;
+  try {
+    while (outbox.size){
+      if (navigator.onLine === false) break;
+      const [n, d] = outbox.entries().next().value;
+      let ok = false;
+      for (let i = 0; i < 4 && !ok; i++){
+        if (i) await sleep([1000,3000,8000][i-1]);
+        if (!outbox.has(n) || outbox.get(n) !== d){ ok = true; break; }
+        try {
+          await within(d === null ? db.doc("lessons/"+n).delete() : db.doc("lessons/"+n).set({n, date:d, at:new Date().toISOString()}), 15000);
+          ok = true;
+          if (d === null) srv.delete(n); else srv.set(n, {date:d});
+          if (outbox.get(n) === d) outbox.delete(n);
+          saveOutbox(); saveCache(); recompute(); render();
+        } catch(e){
+          if (e && PERM.includes(e.code)){
+            outbox.clear(); saveOutbox(); recompute(); writable = false;
+            showBanner("你在这里只能看，不能打卡。"); render(); return;
+          }
+        }
+      }
+      if (!ok){ failed = true; break; }
+    }
+  } finally { flushing = false; }
+  if (failed) showBanner(`有 ${outbox.size} 节打卡还没存上。`, () => { showBanner(""); flush(); });
+  else if (!outbox.size) showBanner("");
 }
-async function unmark(n){
-  if (!writable) return;
-  const prev = done.get(n); done.delete(n); pending.add(n); render();
-  try { await enqueue(n, ()=>api("DELETE", "/api/lessons/"+n)); }
-  catch(e){ if(prev) done.set(n,prev); writeErr(e); }
-  pending.delete(n); render();
+window.addEventListener("online", () => flush());
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") flush(); });
+// 使用记录：每个动作一条，存在 ev/<日期>/items/<时间戳>，后台按天汇总
+let evSeq = 0;
+function logEv(type, data){
+  if (!db || !writable) return;
+  const d = new Date(), id = d.getTime().toString(36) + "-" + (evSeq++).toString(36) + Math.random().toString(36).slice(2, 6);
+  const day = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+  db.doc(`ev/${day}/items/${id}`).set(Object.assign({t:type, at:d.toISOString()}, data || {})).catch(() => {});
+}
+document.addEventListener("visibilitychange", () => logEv(document.visibilityState === "visible" ? "show" : "hide"));
+function mark(n, date){
+  if (!db || !writable) return;
+  const was = done.has(n);
+  outbox.set(n, date); saveOutbox(); recompute();
+  fx = {n, dir: was ? 0 : 1}; render(); flush(); logEv(was ? "redate" : "check", {n, date});
+}
+function unmark(n){
+  if (!db || !writable) return;
+  outbox.set(n, null); saveOutbox(); recompute();
+  fx = {n, dir:-1}; render(); flush(); logEv("uncheck", {n});
 }
 
-let toastTimer=null;
-function toast(msg, undo){
-  $("toastMsg").textContent = msg; $("toast").hidden=false; $("toastUndo").hidden=!undo;
-  $("toastUndo").onclick = () => { $("toast").hidden=true; undo&&undo(); };
-  clearTimeout(toastTimer); toastTimer=setTimeout(()=>{$("toast").hidden=true;}, 5000);
+// 提示条：撤销能连着撤（撤销栈），鼠标停在上面或聚焦时不消失
+const undos = [];
+let toastTimer = null;
+const armToast = () => { clearTimeout(toastTimer); toastTimer = setTimeout(() => { $("toast").hidden = true; }, 5000); };
+function showToast(msg, canUndo){
+  $("toastMsg").textContent = msg; $("toast").hidden = false; $("toastUndo").hidden = !canUndo; armToast();
 }
+function toast(msg, undo){
+  if (undo){ undos.push({fn:undo, at:Date.now()}); if (undos.length > 30) undos.shift(); }
+  showToast(msg, !!undo);
+}
+function undoLast(){
+  while (undos.length && Date.now() - undos[undos.length-1].at > 10*60e3) undos.pop();
+  const u = undos.pop(); if (!u) return false;
+  u.fn(); showToast("已撤销", undos.length > 0);
+  return true;
+}
+$("toastUndo").onclick = () => undoLast();
+["mouseenter","focusin"].forEach(t => $("toast").addEventListener(t, () => clearTimeout(toastTimer)));
+["mouseleave","focusout"].forEach(t => $("toast").addEventListener(t, armToast));
 function checkIn(n){ const t=today(); mark(n,t); toast(`第 ${n} 节已打卡 · ${cn(t)}`, ()=>unmark(n)); }
 function onCell(n){ openSheet(n); }
 // 列表里点小方框：直接打卡或取消，不弹详情
@@ -937,36 +1348,17 @@ function toggleDone(n){
   if (keep){ unmark(n); toast(`第 ${n} 节已取消打卡`, ()=>mark(n, keep.date)); }
   else checkIn(n);
 }
-$("nBtn").onclick = () => { const n = +$("nBtn").dataset.n; if(n) checkIn(n); };
+// 绿卡按钮：点完原地显示「73 ✓」，1 秒内不能再点，防手抖连打两节
+let nLock = 0;
+$("nBtn").onclick = () => {
+  const n = +$("nBtn").dataset.n; if (!n || nLock) return;
+  nLock = n; checkIn(n);
+  setTimeout(() => { nLock = 0; renderNext(); }, 1000);
+};
 
 let lastFocus=null;
-// ---- 问 AI：每节课一段对话，只存在这次打开的页面里 ----
-let aiOff = false, curN = 0;
-// 后端一行一个 JSON：text 新生成的字 / tool 调用了工具 / error / done
-async function sample(input, {signal, onText, onTool} = {}){
-  const [rules, ...rest] = input;
-  let r;
-  try { r = await fetch("/api/ai/chat", {method:"POST", credentials:"same-origin", signal, headers:{"Content-Type":"application/json"}, body: JSON.stringify({context: rules.content, messages: rest})}); }
-  catch(e){ throw {code: signal && signal.aborted ? "cancelled" : "network"}; }
-  if (r.status === 401){ showGate(); throw {code:"login"}; }
-  if (r.status === 503) throw {code:"no_key"};
-  if (!r.ok || !r.body) throw {code:"upstream"};
-  const rd = r.body.getReader(), dec = new TextDecoder();
-  let buf = "", text = "", fail = null, fin = false;
-  const line = l => {
-    if (!l.trim()) return; let ev; try { ev = JSON.parse(l); } catch(e){ return; }
-    if (ev.type === "text"){ text += ev.text; onText && onText({text, delta: ev.text}); }
-    else if (ev.type === "tool"){ text = ""; onTool && onTool(ev); }
-    else if (ev.type === "error") fail = ev.code || "upstream";
-    else if (ev.type === "done") fin = true;
-  };
-  try {
-    for (;;){ const {value, done:end} = await rd.read(); if (end) break; buf += dec.decode(value, {stream:true}); const parts = buf.split("\n"); buf = parts.pop(); parts.forEach(line); }
-    line(buf + dec.decode());
-  } catch(e){ throw {code: signal && signal.aborted ? "cancelled" : "network", text}; }
-  if (fail || !fin) throw {code: fail || "network", text};
-  return {text, truncated:false};
-}
+// ---- 问 AI：每节课一段对话，存在 lchat/<节号>；每日一题的存在 qchat/<题号> ----
+let sample = null, aiOff = false, curN = 0;
 const convos = new Map();
 const convo = n => { if (!convos.has(n)) convos.set(n, {turns:[], busy:false, ctl:null, partial:"", err:""}); return convos.get(n); };
 const ICON_SEND = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg>';
@@ -988,77 +1380,106 @@ function aiRules(n){
     if (x.tip) L.push("学法提示：\n" + x.tip);
     const qs = x.qs.map(id => QS[id]).filter(Boolean);
     if (qs.length) L.push("这节关联的面试题：\n" + qs.map(q => `- ${q[0]}\n  参考答法：${q[1]}`).join("\n"));
+  } else if (OLDQ[n]){
+    L.push("这节关联的面试题：\n" + OLDQ[n].map(id => QS[id]).map(q => `- ${q[0]}\n  参考答法：${q[1]}`).join("\n"));
   }
   L.push("回答要求：用中文，先给结论再补必要解释，默认 200 字以内，他要求展开时再展开。需要代码时给最短能跑的片段，放进 ``` 代码块。不用标题、加粗和表格。不确定就直说不确定。他让你考他时，一次只出一道题，先不给答案，等他答完再批改，指出漏了什么、面试里怎么说更好。");
   return L.join("\n\n");
 }
 const AI_CHIPS = [["讲清这节","用最简单的话讲清这节在讲什么，核心要记住哪几点。"],["考我一题","出一道和这节相关的面试题考我，先别给答案。"],["项目里怎么用","这节内容在真实项目里一般怎么用？举个具体例子。"]];
-function askSec(n){
-  const box = el("div","sec ask"); box.id = "aiBox";
-  const log = el("div","log"); log.id = "aiLog";
-  const chips = el("div","chips"); chips.id = "aiChips";
-  const form = el("form","aiin"); form.id = "aiForm";
-  const ta = el("textarea"); ta.id = "aiQ"; ta.rows = 1; ta.placeholder = "问这节的任何问题"; ta.setAttribute("aria-label","问 AI");
-  const go = el("button"); go.id = "aiGo"; go.type = "submit";
+const panels = new Map();
+const livePanel = key => { const P = panels.get(key); return P && P.box.isConnected ? P : null; };
+function askSec(key, o){
+  convo(key).o = o;
+  const box = el("div","sec ask"), log = el("div","log"), chips = el("div","chips"), form = el("form","aiin");
+  const ta = el("textarea"); ta.rows = 1; ta.placeholder = o.ph; ta.setAttribute("aria-label","问 AI");
+  const go = el("button"); go.type = "submit";
   form.append(ta, go);
   box.append(el("h4",null,"问 AI"), log, chips, form);
-  const fit = () => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 132) + "px"; go.disabled = !convo(n).busy && !ta.value.trim(); };
+  panels.set(key, {box, log, chips, ta, go, live:null});
+  const fit = () => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 132) + "px"; go.disabled = !convo(key).busy && !ta.value.trim(); };
   ta.oninput = fit;
   ta.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229){ e.preventDefault(); form.requestSubmit ? form.requestSubmit() : form.onsubmit(e); } };
-  form.onsubmit = e => { e.preventDefault(); const c = convo(n); if (c.busy){ c.ctl && c.ctl.abort(); return; } const q = ta.value.trim(); if (!q) return; ta.value = ""; fit(); ask(n, q); };
-  AI_CHIPS.forEach(([lab, q]) => { const b = el("button","chip",lab); b.type = "button"; b.onclick = () => ask(n, q, lab); chips.append(b); });
-  queueMicrotask(() => paintAsk(n));
+  form.onsubmit = e => { e.preventDefault(); const c = convo(key); if (c.busy){ c.ctl && c.ctl.abort(); return; } const q = ta.value.trim(); if (!q) return; ta.value = ""; fit(); ask(key, q); };
+  o.chips.forEach(([lab, q]) => { const b = el("button","chip",lab); b.type = "button"; b.onclick = () => ask(key, q, lab); chips.append(b); });
+  queueMicrotask(() => paintAsk(key));
   return box;
 }
-function paintAsk(n){
-  const box = $("aiBox"); if (!box || curN !== n) return;
-  if (aiOff){ box.remove(); return; }
-  const c = convo(n), log = $("aiLog"); log.textContent = "";
-  c.turns.forEach(t => log.append(t.role === "user" ? el("div","me",t.show || t.content) : t.role === "tool" ? el("p","tool",t.content) : richText(t.content)));
-  if (c.busy){ const live = c.partial ? richText(c.partial) : el("div","wait","想一下"); live.id = "aiLive"; log.append(live); }
-  if (c.err) log.append(el("p","aierr",c.err));
-  $("aiChips").hidden = c.turns.length > 0 || c.busy;
-  const go = $("aiGo"); go.innerHTML = c.busy ? ICON_STOP : ICON_SEND; go.setAttribute("aria-label", c.busy ? "停止" : "发送");
-  go.disabled = !c.busy && !$("aiQ").value.trim();
+function paintAsk(key){
+  const P = livePanel(key); if (!P) return;
+  if (aiOff){ P.box.remove(); return; }
+  const c = convo(key); P.log.textContent = "";
+  c.turns.forEach(t => P.log.append(t.role === "user" ? el("div","me",t.show || t.content) : richText(t.content)));
+  P.live = null;
+  if (c.busy){ P.live = c.partial ? richText(c.partial) : el("div","wait","想一下"); P.log.append(P.live); }
+  if (c.err) P.log.append(el("p","aierr",c.err));
+  P.chips.hidden = c.turns.length > 0 || c.busy;
+  P.go.innerHTML = c.busy ? ICON_STOP : ICON_SEND; P.go.setAttribute("aria-label", c.busy ? "停止" : "发送");
+  P.go.disabled = !c.busy && !P.ta.value.trim();
 }
-function aiFollow(){ const b = $("shBody"); if (b.scrollHeight - b.scrollTop - b.clientHeight < 120) b.scrollTop = b.scrollHeight; }
-async function ask(n, text, label){
-  const c = convo(n); if (c.busy || !sample || aiOff) return;
+function aiFollow(key, force){
+  const P = livePanel(key), b = P && convo(key).o.scroller(); if (!b) return;
+  if (force || b.scrollHeight - b.scrollTop - b.clientHeight < 120) b.scrollTop = b.scrollHeight;
+}
+async function ask(key, text, label){
+  const c = convo(key); if (c.busy || !sample || aiOff || !c.o) return;
   c.turns.push({role:"user", content:text, show:label || text});
+  logEv("ask", {key, text:(label || text).slice(0, 300)});
   c.busy = true; c.partial = ""; c.err = ""; c.ctl = new AbortController();
-  paintAsk(n); if (curN === n) $("shBody").scrollTop = $("shBody").scrollHeight;
-  const input = [{role:"user", content:aiRules(n)}, ...c.turns.filter(t => t.role !== "tool").slice(-16).map(({role, content}) => ({role, content}))];
+  paintAsk(key); aiFollow(key, true);
+  const input = [{role:"user", content:c.o.rules()}, ...c.turns.slice(-16).map(({role, content}) => ({role, content}))];
   try {
-    const r = await sample(input, {signal:c.ctl.signal, onText:({text}) => {
-      c.partial = text; const live = curN === n && $("aiLive");
-      if (live){ const fresh = richText(text); fresh.id = "aiLive"; live.replaceWith(fresh); aiFollow(); }
-    }, onTool: ev => {
-      // 工具前面说的话先落进对话，再记下它做了什么
-      if (!ev.changed) return; // 只查不改的工具不记
-      if (c.partial){ c.turns.push({role:"assistant", content:c.partial}); c.partial = ""; }
-      c.turns.push({role:"tool", content:ev.summary});
-      load();
-      if (curN === n){ paintAsk(n); aiFollow(); }
+    const r = await sample(input, {cache:false, effort:"low", signal:c.ctl.signal, onText:({text}) => {
+      c.partial = text; const P = livePanel(key);
+      if (P && P.live){ const fresh = richText(text); P.live.replaceWith(fresh); P.live = fresh; aiFollow(key); }
     }});
-    if (c.partial) c.turns.push({role:"assistant", content:c.partial});
+    c.turns.push({role:"assistant", content:r.text});
     if (r.truncated) c.err = "回答到长度上限被截断了，可以让它接着说。";
   } catch(e){
     const code = e && e.code;
-    if (c.partial) c.turns.push({role:"assistant", content:c.partial});
-    if (code === "cancelled" || code === "login") {}
-    else if (code === "no_key") c.err = "服务器上还没配 DeepSeek 的 key。";
-    else if (code === "bad_key") c.err = "DeepSeek 的 key 不对，检查一下服务器配置。";
-    else if (code === "no_balance") c.err = "DeepSeek 余额不够了。";
+    if (e && e.text) c.turns.push({role:"assistant", content:e.text});
+    if (["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"].includes(code)) aiOff = true;
+    else if (code === "cancelled") {}
     else if (code === "rate_limited") c.err = "问得太密了，过一会儿再问。";
-    else c.err = "没连上，再发一次试试。";
+    else if (code === "session_expired") c.err = "登录过期了，重新登录再问。";
+    else if (code === "refused") c.err = "这个问题没得到回答，换个问法试试。";
+    else c.err = (e && e.hint) || "没连上，再发一次试试。";
   } finally {
     c.busy = false; c.ctl = null; c.partial = "";
-    if (curN === n){ paintAsk(n); aiFollow(); }
+    paintAsk(key); aiFollow(key);
+    if (c.o.done && c.turns.length) c.o.done(c.turns.map(({role, content, show}) => show && show !== content ? {role, content, show} : {role, content}));
   }
 }
+const sheetAsk = n => askSec("L"+n, {rules:() => aiRules(n), chips:AI_CHIPS, ph:"问这节的任何问题", scroller:() => $("shBody"),
+  done:turns => { if (db && writable) db.doc("lchat/"+n).set({turns:turns.slice(-40), at:new Date().toISOString()}).catch(()=>{}); }});
 
+// 动手：每条能勾，按节存在 hands/<节号>，记的是第几条做完了
+let hands = new Map();
+function handsNode(n, tip){
+  const t = tipNode(tip), on = hands.get(n) || new Set(); let i = 0;
+  t.querySelectorAll("p").forEach(p => {
+    if (/[：:]\s*$/.test(p.textContent)) return;
+    const k = i++; p.className = "it" + (on.has(k) ? " on" : ""); p.dataset.k = k;
+    p.setAttribute("role","checkbox"); p.setAttribute("aria-checked", on.has(k)); p.tabIndex = 0;
+    const flip = () => toggleHand(n, k, p);
+    p.onclick = flip; p.onkeydown = e => { if (e.key === " " || e.key === "Enter"){ e.preventDefault(); flip(); } };
+  });
+  return t;
+}
+function toggleHand(n, k, p){
+  if (!db || !writable) return;
+  const set = new Set(hands.get(n) || []); set.has(k) ? set.delete(k) : set.add(k);
+  hands.set(n, set); logEv(set.has(k) ? "hand" : "unhand", {n, k}); p.classList.toggle("on", set.has(k)); p.setAttribute("aria-checked", set.has(k));
+  clearTimeout(toggleHand["t"+n]);
+  toggleHand["t"+n] = setTimeout(() => {
+    const ref = db.doc("hands/"+n), cur = hands.get(n) || new Set();
+    (cur.size ? ref.set({done:[...cur].sort((a,b)=>a-b), at:new Date().toISOString()}) : ref.delete()).catch(() => toast("没存上，过会儿再点一下试试"));
+  }, 400);
+}
 function openSheet(n){
-  lastFocus = document.activeElement;
+  if (!(sheetOpen && curN === n)) logEv("lesson", {n});
+  if (!sheetOpen || !$("sheet").contains(document.activeElement)) lastFocus = document.activeElement;
+  const keepTop = sheetOpen && curN === n ? $("shBody").scrollTop : 0;
   const d = done.get(n), {p,m} = moduleOf(n);
   $("shK").textContent = `${p.name} · ${m[0]}`;
   const h = $("shT"); h.textContent = ""; h.append(el("span","fig",n), CAT[n-1][0]);
@@ -1069,23 +1490,25 @@ function openSheet(n){
   const sec = (title, node, cls) => { const s = el("div","sec"+(cls?" "+cls:"")); s.append(el("h4",null,title), node); G.append(s); };
   if (x){
     sec("为什么这样学", el("p",null,x.why));
-    if (x.tip) sec("怎么学", tipNode(x.tip));
+    if (x.tip) sec("动手", handsNode(n, x.tip), "do" + (writable && db ? "" : " ro"));
     if (x.qs.length) sec("面试会问", qaList(x.qs.map(id=>[id,n]), false));
     if (x.extra) sec("加餐", el("p",null,x.extra), "extra");
-  }
-  curN = n; if (!aiOff) G.append(askSec(n));
-  $("shBody").scrollTop = 0;
+  } else if (OLDQ[n]) sec("面试会问", qaList(OLDQ[n].map(id=>[id,n]), false));
+  curN = n; if (sample && !aiOff){ G.append(sheetAsk(n)); loadChat("L"+n, "lchat/"+n); }
+  $("shBody").scrollTop = keepTop;
   const di = $("shDate"), acts = $("shActs"), ok = writable && loaded; acts.textContent = "";
   $("shWhen").parentNode.hidden = !ok;
   const paint = v => { const [,m,dd]=v.split("-").map(Number); $("shWhenD").textContent = `${m}.${dd}`; $("shWhenW").textContent = v===today() ? "今天" : WD[new Date(v+"T00:00:00Z").getUTCDay()]; };
   di.max = today(); $("shWhen").hidden = !!(d && !d.date); di.value = (d && d.date) || today(); paint(di.value); di.onchange = null;
   di.onclick = () => { try { di.showPicker(); } catch(e){} };
   const mk = (txt, cls, fn) => { const b=el("button","btn "+cls,txt); b.type="button"; b.onclick=fn; acts.append(b); };
+  // 手机上打完卡关掉弹层；电脑右侧面板留着，原地刷新
+  const after = () => { if (wide()) openSheet(n); else closeSheet(); };
   if (ok){
     if (d){
       di.onchange = () => { const v = di.value, old = (done.get(n)||{}).date; if (!v || v===old || v>today()){ di.value = old || today(); paint(di.value); return; } paint(v); mark(n, v); toast(`第 ${n} 节改到 ${cn(v)}`, ()=>{ if (old) mark(n, old); }); };
-      mk("取消打卡","danger",()=>{ const keep = done.get(n); unmark(n); closeSheet(); toast(`第 ${n} 节已取消打卡`, ()=>mark(n, keep && keep.date)); });
-    } else { di.onchange = () => { if (!di.value || di.value>today()) di.value = today(); paint(di.value); }; mk("打卡","",()=>{ const t = di.value||today(); mark(n, t); closeSheet(); toast(`第 ${n} 节已打卡 · ${cn(t)}`, ()=>unmark(n)); }); }
+      mk("取消打卡","danger",()=>{ const keep = done.get(n); unmark(n); after(); toast(`第 ${n} 节已取消打卡`, ()=>mark(n, keep && keep.date)); });
+    } else { di.onchange = () => { if (!di.value || di.value>today()) di.value = today(); paint(di.value); }; mk("打卡","",()=>{ const t = di.value||today(); mark(n, t); after(); toast(`第 ${n} 节已打卡 · ${cn(t)}`, ()=>unmark(n)); }); }
   }
   showSheet();
 }
@@ -1094,28 +1517,56 @@ let sheetOpen = false, scrollY0 = 0, locked = false;
 const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 function lockScroll(){ if (locked) return; locked = true; scrollY0 = window.scrollY; const b = document.body.style; b.position = "fixed"; b.top = `-${scrollY0}px`; b.left = "0"; b.right = "0"; b.overflow = "hidden"; }
 function unlockScroll(){ if (!locked) return; locked = false; const b = document.body.style; b.position = b.top = b.left = b.right = b.overflow = ""; window.scrollTo(0, scrollY0); }
+// 宽屏（≥900px）详情是右侧面板：不盖背景、不锁滚动，左边照常点；窄屏是底部弹层
+const WIDE = matchMedia("(min-width:900px)");
+const wide = () => WIDE.matches;
+function setInert(){
+  const w = $("wrap"); if (!w) return;
+  w.inert = qpOpen || (sheetOpen && !wide());
+  $("sheet").inert = qpOpen;
+}
+function applyMode(){
+  if (!sheetOpen) return;
+  const sh = $("sheet"), sc = $("scrim"), root = document.documentElement;
+  if (wide()){ sc.classList.remove("on"); sc.hidden = true; if (!qpOpen) unlockScroll(); root.classList.add("side"); sh.setAttribute("aria-modal","false"); }
+  else { root.classList.remove("side"); lockScroll(); sc.hidden = false; void sc.offsetHeight; sc.classList.add("on"); sh.setAttribute("aria-modal","true"); }
+  setInert();
+}
+WIDE.addEventListener ? WIDE.addEventListener("change", applyMode) : WIDE.addListener(applyMode);
+// 返回手势 / 返回键：打开弹层时压一条历史记录，后退就关掉最上面那层；用叉号等方式关时把这条记录消掉
+let layers = 0, skipPop = 0;
+function pushLayer(){ try { history.pushState({board:1}, ""); layers++; } catch(e){} }
+function popLayer(){ if (layers > 0){ layers--; skipPop++; try { history.back(); } catch(e){ skipPop--; } } }
+window.addEventListener("popstate", () => {
+  if (skipPop > 0){ skipPop--; return; }
+  if (layers > 0) layers--;
+  if (qpOpen) closeQpage(true); else if (sheetOpen) closeSheet(true);
+});
 function showSheet(){
-  const sh = $("sheet"), sc = $("scrim");
-  lockScroll();
+  const sh = $("sheet"), first = !sheetOpen;
   sheetOpen = true; clearTimeout(showSheet.t);
-  sh.style.transition = ""; sh.style.transform = ""; sc.style.opacity = "";
-  sh.classList.remove("closing"); sc.hidden = false; sh.hidden = false;
-  void sh.offsetHeight; sc.classList.add("on"); sh.classList.add("open");
+  sh.style.transition = ""; sh.style.transform = ""; $("scrim").style.opacity = "";
+  sh.classList.remove("closing"); sh.hidden = false;
+  applyMode();
+  void sh.offsetHeight; sh.classList.add("open");
+  if (first) pushLayer();
   sh.focus({preventScroll:true});
 }
-function closeSheet(){
+function closeSheet(fromPop){
   if (!sheetOpen) return; sheetOpen = false;
+  if (fromPop !== true) popLayer();
   const sh = $("sheet"), sc = $("scrim");
   sh.style.transition = ""; sh.style.transform = ""; sc.style.opacity = "";
   sh.classList.remove("open"); sh.classList.add("closing"); sc.classList.remove("on");
-  const fin = () => { if (sheetOpen) return; sh.hidden = true; sc.hidden = true; sh.classList.remove("closing"); unlockScroll(); if (lastFocus && lastFocus.focus) lastFocus.focus({preventScroll:true}); };
-  if (reduceMotion()) fin(); else showSheet.t = setTimeout(fin, 280);
+  document.documentElement.classList.remove("side"); setInert();
+  const fin = () => { if (sheetOpen) return; sh.hidden = true; sc.hidden = true; sh.classList.remove("closing"); if (!qpOpen) unlockScroll(); if (lastFocus && lastFocus.focus && lastFocus.isConnected) lastFocus.focus({preventScroll:true}); };
+  if (reduceMotion()) fin(); else showSheet.t = setTimeout(fin, wide() ? 190 : 230);
 }
 (() => {
   const sh = $("sheet"), body = $("shBody"), sc = $("scrim"), grab = $("shGrab");
   let armed = false, drag = false, inBody = false, y0 = 0, dy = 0, lastY = 0, lastT = 0, v = 0;
   const begin = y => { drag = true; y0 = y; sh.style.transition = "none"; };
-  const start = (y, target) => { armed = true; drag = false; dy = 0; v = 0; lastY = y; lastT = performance.now(); y0 = y; inBody = body.contains(target); if (grab.contains(target)) begin(y); };
+  const start = (y, target) => { if (wide()) return; armed = true; drag = false; dy = 0; v = 0; lastY = y; lastT = performance.now(); y0 = y; inBody = body.contains(target); if (grab.contains(target)) begin(y); };
   const move = (y, e) => {
     if (!armed || !sheetOpen) return;
     if (!drag){
@@ -1135,8 +1586,8 @@ function closeSheet(){
     if (!drag) return; drag = false;
     if (dy > Math.min(130, sh.offsetHeight * .25) || (v > .5 && dy > 20)) { closeSheet(); return; }
     sc.style.opacity = "";
-    sh.style.transition = "transform .55s cubic-bezier(.17,1.35,.36,1)"; sh.style.transform = "";
-    setTimeout(() => { if (sheetOpen && !drag) sh.style.transition = ""; }, 560);
+    sh.style.transition = "transform .32s cubic-bezier(.2,1.15,.36,1)"; sh.style.transform = "";
+    setTimeout(() => { if (sheetOpen && !drag) sh.style.transition = ""; }, 340);
   };
   sh.addEventListener("touchstart", e => start(e.touches[0].clientY, e.target), {passive:true});
   sh.addEventListener("touchmove", e => move(e.touches[0].clientY, e), {passive:false});
@@ -1144,48 +1595,80 @@ function closeSheet(){
   grab.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") return; start(e.clientY, e.target); const mv = ev => move(ev.clientY, ev), up = () => { end(); window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); }; window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up); });
   sc.addEventListener("touchmove", e => { if (e.cancelable) e.preventDefault(); }, {passive:false});
 })();
-$("scrim").onclick=closeSheet; $("shX").onclick=closeSheet;
-document.addEventListener("keydown",e=>{ if(e.key==="Escape" && !$("sheet").hidden){ if (e.target && e.target.id==="aiQ" && e.target.value) return; closeSheet(); } });
+$("scrim").onclick = () => closeSheet(); $("shX").onclick = () => closeSheet();
+// 快捷键：Esc 关；详情里 ← → 换节；/ 跳到问 AI；空格翻每日一题；⌘Z / Ctrl+Z 撤销最近一次打卡
+const typing = t => t && t.closest && t.closest("input,textarea,select,[contenteditable='true']");
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape"){
+    if (e.target && e.target.value && e.target.closest && e.target.closest(".aiin,.qp-note")) return;
+    if (qpOpen) closeQpage(); else if (sheetOpen) closeSheet();
+    return;
+  }
+  if (e.isComposing || typing(e.target)) return;
+  if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "z"){ if (undoLast()) e.preventDefault(); return; }
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === "/"){
+    const t = (qpOpen ? $("qpage") : sheetOpen ? $("sheet") : null);
+    const ta = t && t.querySelector(".aiin textarea"); if (ta){ e.preventDefault(); ta.focus(); }
+    return;
+  }
+  if (sheetOpen && !qpOpen && (e.key === "ArrowLeft" || e.key === "ArrowRight")){
+    const m = curN + (e.key === "ArrowLeft" ? -1 : 1);
+    if (m >= 1 && m <= 200){ e.preventDefault(); openSheet(m); }
+    return;
+  }
+  if (e.key === " " && !qpOpen && !(sheetOpen && !wide()) && (e.target === document.body || e.target === document.documentElement) && !$("quiz").hidden){
+    e.preventDefault(); flipQuiz();
+  }
+});
 
-function setGoal(v){
-  v = Math.max(1, Math.min(60, v)); if (v===goal) return; goal = v; renderStats();
-  if (!writable) return;
-  clearTimeout(setGoal.t); setGoal.t = setTimeout(()=>{ setGoal.t = null; enqueue("goal", ()=>api("PUT", "/api/settings/goal", {weeklyGoal:goal})).catch(writeErr); }, 700);
+function setGoal(v, force){
+  v = Math.max(1, Math.min(60, v)); if (v===goal && !force) return; goal = v; renderStats(); saveCache();
+  if (!db || !writable) return;
+  clearTimeout(setGoal.t); setGoal.t = setTimeout(()=>{ setGoal.t = 0; enqueue("goal", ()=>db.doc("settings/main").set({weeklyGoal:goal})).catch(writeErr); }, 700);
 }
 $("gMinus").onclick=()=>setGoal(goal-1); $("gPlus").onclick=()=>setGoal(goal+1);
 
-function showBanner(t){ $("banner").textContent=t; $("banner").hidden=!t; }
+function showBanner(t, retry){
+  const b = $("banner"); b.textContent = t || ""; b.hidden = !t;
+  if (t && retry){ const r = el("button","bn-retry","重试"); r.type = "button"; r.onclick = retry; b.append(r); }
+}
 
 // ---- 读取 ----
 setView(view); render();
-// 进度：打开页面、切回来、AI 改过数据时各读一次
-let loading = null;
-function load(){
-  if (loading) return loading;
-  loading = (async () => {
-    try {
-      const p = await api("GET", "/api/progress");
-      const m = new Map();
-      (p.lessons || []).forEach(x => { const n = +x.n; if (Number.isInteger(n) && n>=1 && n<=200) m.set(n, {date: typeof x.date==="string" && /^\d{4}-\d{2}-\d{2}$/.test(x.date) ? x.date : null}); });
-      pending.forEach(n => { if (done.has(n)) m.set(n, done.get(n)); else m.delete(n); });
-      done = m; loaded = true; writable = true;
-      if (typeof p.weeklyGoal === "number" && p.weeklyGoal >= 1 && !setGoal.t) goal = p.weeklyGoal;
-      showBanner(""); render();
-    } catch(e){ if (e.code !== "login"){ showBanner("进度没读出来，刷新一下试试。"); render(); } }
-    finally { loading = null; }
-  })();
-  return loading;
-}
-function showGate(){ if (!$("gate").hidden) return; closeSheet(); $("gate").hidden = false; $("gateErr").textContent = ""; setTimeout(() => $("gatePw").focus(), 0); }
-$("gateForm").onsubmit = async e => {
-  e.preventDefault(); const pw = $("gatePw").value; if (!pw) return;
-  const go = $("gateGo"); go.disabled = true; $("gateErr").textContent = "";
-  try { await api("POST", "/api/login", {password: pw}); $("gate").hidden = true; $("gatePw").value = ""; load(); }
-  catch(err){ $("gateErr").textContent = err.message || (err.code === "network" ? "没连上服务器" : "进不去，再试一次"); $("gatePw").select(); }
-  finally { go.disabled = false; }
-};
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && $("gate").hidden) load(); });
-load();
+boardApi.use("sample").then(s => { sample = s || null; if (!sample || aiOff) return; if (sheetOpen && curN && !$("shG").querySelector(".ask")) $("shG").append(sheetAsk(curN)); if (qpOpen && qpCur && !$("qpAsk").firstChild){ $("qpAsk").append(quizAsk(qpCur.id, qpCur.n)); $("qpAsk").hidden = false; } }, () => {});
+(async () => {
+  db = await boardApi.use("db").catch(()=>null);
+  if (!db){ $("sync").hidden = false; $("sync").textContent = "未连接"; showBanner("打卡记录没读出来，刷新一下试试。"); return; }
+  const user = await boardApi.use("user").catch(()=>null);
+  const can = user ? await user.can("data.write").catch(()=>null) : null;
+  writable = can !== false;
+  logEv("open");
+  let timer = setTimeout(()=>{ $("sync").hidden = false; $("sync").textContent = "进度暂时读不到，可能不是最新"; }, 10000);
+  db.collection("lessons").onSnapshot(snap => {
+    const m = new Map();
+    snap.docs.forEach(d => { const v = d.data() || {}; const n = +d.id; if (Number.isInteger(n) && n>=1 && n<=200) m.set(n, {date: okDate(v.date) ? v.date : null}); });
+    srv = m; recompute(); loaded = true; haveData = true; saveCache();
+    if (outbox.size) flush();
+    if (!snap.metadata.fromCache){ clearTimeout(timer); $("sync").hidden = writable; if (!writable) $("sync").hidden = false; $("sync").textContent = "只读"; }
+    render();
+  }, e => { clearTimeout(timer); loaded = true; $("sync").hidden = false; $("sync").textContent = "读取出错"; showBanner("进度没读出来，刷新一下试试。"); render(); });
+  db.collection("quiz").onSnapshot(snap => {
+    const m = new Map();
+    snap.docs.forEach(d => { const v = d.data() || {}; if (/^\d{4}-\d{2}-\d{2}$/.test(d.id) && typeof v.id === "string" && Number.isInteger(v.n) && v.n >= 1 && v.n <= 200) m.set(d.id, {id:v.id, n:v.n, seen:v.seen === true}); });
+    quizLog = m; quizLoaded = true; renderQuiz();
+  }, () => { quizLoaded = true; renderQuiz(); });
+  db.collection("hands").onSnapshot(snap => {
+    const m = new Map();
+    snap.docs.forEach(d => { const n = +d.id, v = d.data() || {}; if (Number.isInteger(n) && Array.isArray(v.done)) m.set(n, new Set(v.done.filter(Number.isInteger))); });
+    hands = m;
+    if (sheetOpen && curN) $("shG").querySelectorAll(".sec.do>p.it").forEach(p => { const on = (hands.get(curN) || new Set()).has(+p.dataset.k); p.classList.toggle("on", on); p.setAttribute("aria-checked", on); });
+  }, () => {});
+  db.collection("qnote").onSnapshot(snap => {
+    snap.docs.forEach(d => { const v = d.data() || {}; if (typeof v.text === "string" && !noteTimers[d.id]) notes.set(d.id, {text:v.text}); });
+  }, () => {});
+  db.doc("settings/main").onSnapshot(s => { const v = s.exists ? (s.data()||{}).weeklyGoal : null; if (typeof v==="number" && v>=1 && !setGoal.t) { goal = v; saveCache(); renderStats(); } }, ()=>{});
+})();
 </script>
 </body>
 </html>

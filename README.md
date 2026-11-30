@@ -1,6 +1,6 @@
 # Javaweb 打卡板
 
-黑马程序员新版 JavaWeb 200 节的打卡板：网页打卡、周目标、每节的学法和面试题，问 AI 用 DeepSeek，能直接帮你查进度、打卡、改日期。每晚把进度按阶段和模块写成 `progress/javaweb.md`（看）和 `progress/javaweb.json`（给程序和 AI 读）推到仓库。
+黑马程序员新版 JavaWeb 200 节的打卡板：网页打卡、周目标、每节的学法和面试题，问 AI 用 DeepSeek，能直接帮你查进度、打卡、改日期。每天一道面试题（按艾宾浩斯间隔复习），每节能问 AI、记笔记、勾动手任务，点了什么、问了什么都记在库里。每晚把进度按阶段和模块写成 `progress/javaweb.md`（看）和 `progress/javaweb.json`（给程序和 AI 读），再把当天汇总成一页 `progress/daily/<日期>.md`，推到仓库。
 
 Spring Boot 3 + MyBatis + MySQL，Java 17。
 
@@ -109,7 +109,7 @@ crontab -e
 # 0 22 * * * $HOME/bin/progress-push.sh >> $HOME/progress-push.log 2>&1
 ```
 
-脚本读 `~/.my.cnf` 连数据库，用上面那把 deploy key 推到本仓库，没变化不提交。
+脚本读 `~/.my.cnf` 连数据库，用上面那把 deploy key 推到本仓库，没变化不提交。每日汇总每次重写昨天和今天两页，22 点以后的记录第二天补上；那天什么都没干就不出页。
 
 ## 以后更新
 
@@ -117,7 +117,10 @@ crontab -e
 cd ~/study-board && git pull
 ./mvnw -s .mvn/settings.xml -DskipTests package
 sudo systemctl restart study-board
+cp deploy/progress-push.sh ~/bin/   # 每晚脚本有改动时
 ```
+
+新加的表启动时自动建，不用手动跑 SQL。
 
 ## 关于 HTTP
 
@@ -134,3 +137,27 @@ sudo systemctl restart study-board
 | DELETE | /api/lessons/{n} | 取消打卡 |
 | PUT | /api/settings/goal | 改每周目标，body `{"weeklyGoal": 10}` |
 | POST | /api/ai/chat | 问 AI，返回一行一个 JSON 的流 |
+| GET | /api/store/{集合} | 列出一个集合，返回 `{"docs": [{"id", "data"}]}` |
+| GET | /api/store/{集合}/{id} | 读一条，没有返回 404 |
+| PUT | /api/store/{集合}/{id} | 写一条 |
+| PATCH | /api/store/{集合}/{id} | 改部分字段（只有 quiz 的 seen） |
+| DELETE | /api/store/{集合}/{id} | 删一条 |
+| POST | /api/events/{日期}/{id} | 记一条点击，id 重复会忽略 |
+
+集合对应的表：
+
+| 集合 | 表 | 一条是什么 |
+| --- | --- | --- |
+| lessons | lesson_done | 打卡，id 是节号 |
+| settings | board_setting | 只有 main，放每周目标 |
+| quiz | quiz_day | 某天的每日一题和有没有翻答案，id 是日期 |
+| qnote | quiz_note | 题目笔记，id 是题号 |
+| qchat | quiz_chat | 某道题问 AI 的对话 |
+| lchat | lesson_chat | 某节问 AI 的对话 |
+| hands | lesson_hands | 某节动手任务勾了哪几项 |
+
+`event_log` 记打开页面、切回来、点开哪节、看哪道题、翻答案、问 AI（带问题原文）、打卡、改日期、勾动手任务，按 `ev_date` 查一天的。
+
+## 改页面
+
+页面就一个文件 `src/main/resources/static/index.html`，不用打包前端。开头那段脚本负责登录和调上面这些接口，后面是页面本身。

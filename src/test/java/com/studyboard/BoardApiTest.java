@@ -170,4 +170,43 @@ class BoardApiTest {
         assertEquals("call_1", msgs.get(msgs.size() - 2).get("tool_calls").get(0).get("id").asText());
         assertEquals("{\"n\":2}", msgs.get(msgs.size() - 2).get("tool_calls").get(0).get("function").get("arguments").asText());
     }
+
+    @Test
+    void storeRoundTrip() throws Exception {
+        String c = login();
+        String today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Shanghai")).toString();
+        // 打卡走同一张表
+        assertEquals(204, call("PUT", "/api/store/lessons/30", "{\"n\":30,\"date\":\"" + today + "\"}", c).statusCode());
+        assertTrue(call("GET", "/api/store/lessons", null, c).body().contains("\"id\":\"30\""));
+        assertTrue(call("GET", "/api/progress", null, c).body().contains("\"n\":30"));
+        assertEquals(204, call("DELETE", "/api/store/lessons/30", null, c).statusCode());
+        // 周目标
+        assertEquals(204, call("PUT", "/api/store/settings/main", "{\"weeklyGoal\":9}", c).statusCode());
+        assertTrue(call("GET", "/api/store/settings", null, c).body().contains("\"weeklyGoal\":9"));
+        // 每日一题：先记题，再标看过
+        assertEquals(204, call("PUT", "/api/store/quiz/" + today, "{\"id\":\"o01\",\"n\":3,\"q\":\"问题\",\"seen\":false}", c).statusCode());
+        assertEquals(204, call("PATCH", "/api/store/quiz/" + today, "{\"seen\":true,\"seenAt\":\"2026-11-30T01:00:00Z\"}", c).statusCode());
+        JsonNode q = M.readTree(call("GET", "/api/store/quiz", null, c).body()).get("docs").get(0);
+        assertEquals("o01", q.get("data").get("id").asText());
+        assertTrue(q.get("data").get("seen").asBoolean());
+        // 笔记、对话、动手打勾
+        assertEquals(204, call("PUT", "/api/store/qnote/o01", "{\"text\":\"记一下\"}", c).statusCode());
+        assertTrue(call("GET", "/api/store/qnote", null, c).body().contains("记一下"));
+        assertEquals(204, call("PUT", "/api/store/qchat/o01", "{\"turns\":[{\"role\":\"user\",\"content\":\"为什么\"},{\"role\":\"assistant\",\"content\":\"因为\"}]}", c).statusCode());
+        assertTrue(call("GET", "/api/store/qchat/o01", null, c).body().contains("因为"));
+        assertEquals(404, call("GET", "/api/store/lchat/5", null, c).statusCode());
+        assertEquals(204, call("PUT", "/api/store/hands/5", "{\"done\":[0,2]}", c).statusCode());
+        assertTrue(call("GET", "/api/store/hands", null, c).body().contains("[0,2]"));
+        assertEquals(204, call("PUT", "/api/store/hands/5", "{\"done\":[]}", c).statusCode());
+        assertFalse(call("GET", "/api/store/hands", null, c).body().contains("\"id\":\"5\""));
+        // 乱填的挡掉
+        assertEquals(400, call("PUT", "/api/store/hands/500", "{\"done\":[1]}", c).statusCode());
+        assertEquals(400, call("PUT", "/api/store/qnote/BAD!", "{\"text\":\"x\"}", c).statusCode());
+        assertEquals(400, call("PUT", "/api/store/nope/1", "{}", c).statusCode());
+        // 行为记录
+        assertEquals(204, call("POST", "/api/events/" + today + "/abc-1", "{\"t\":\"lesson\",\"at\":\"2026-11-30T01:00:00Z\",\"n\":5}", c).statusCode());
+        assertEquals(204, call("POST", "/api/events/" + today + "/abc-1", "{\"t\":\"lesson\",\"at\":\"2026-11-30T01:00:00Z\",\"n\":5}", c).statusCode());
+        assertEquals(400, call("POST", "/api/events/" + today + "/abc-2", "{\"t\":\"hack\",\"at\":\"2026-11-30T01:00:00Z\"}", c).statusCode());
+        assertEquals(401, call("POST", "/api/events/" + today + "/abc-3", "{\"t\":\"open\"}", null).statusCode());
+    }
 }

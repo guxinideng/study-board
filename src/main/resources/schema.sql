@@ -17,3 +17,51 @@ CREATE TABLE IF NOT EXISTS board_setting (
     k VARCHAR(32)  NOT NULL PRIMARY KEY,
     v VARCHAR(255) NOT NULL
 );
+
+-- 每日一题：每天出了哪道题、翻没翻过答案
+CREATE TABLE IF NOT EXISTS quiz_day (
+    quiz_date DATE         NOT NULL PRIMARY KEY COMMENT '哪天',
+    qid       VARCHAR(16)  NOT NULL COMMENT '题号',
+    n         INT          NOT NULL COMMENT '出自第几节',
+    question  VARCHAR(255) NOT NULL COMMENT '题目',
+    seen      TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '翻过答案没有',
+    seen_at   DATETIME     NULL COMMENT '第一次翻看的时间'
+);
+
+-- 每道题自己记的笔记
+CREATE TABLE IF NOT EXISTS quiz_note (
+    qid        VARCHAR(16) NOT NULL PRIMARY KEY,
+    note       TEXT        NOT NULL,
+    updated_at DATETIME    NOT NULL
+);
+
+-- 每道题、每节课问 AI 的对话，turns 是 JSON 数组：[{role, content, show?}]
+CREATE TABLE IF NOT EXISTS quiz_chat (
+    qid        VARCHAR(16) NOT NULL PRIMARY KEY,
+    turns      MEDIUMTEXT  NOT NULL,
+    updated_at DATETIME    NOT NULL
+);
+CREATE TABLE IF NOT EXISTS lesson_chat (
+    n          INT        NOT NULL PRIMARY KEY,
+    turns      MEDIUMTEXT NOT NULL,
+    updated_at DATETIME   NOT NULL
+);
+
+-- 详情页里“动手”勾上了哪几条
+CREATE TABLE IF NOT EXISTS lesson_hands (
+    n          INT          NOT NULL PRIMARY KEY,
+    done_items VARCHAR(255) NOT NULL COMMENT '勾上的条目序号，逗号分隔',
+    updated_at DATETIME     NOT NULL
+);
+
+-- 使用记录：打开页面、看了哪节详情、翻了哪道题、问了 AI 什么、打卡等，每个动作一行
+CREATE TABLE IF NOT EXISTS event_log (
+    id      VARCHAR(40)  NOT NULL PRIMARY KEY COMMENT '网页生成的编号，重发也只记一次',
+    ev_date DATE         NOT NULL COMMENT '哪天（北京时间）',
+    ev_time DATETIME(3)  NOT NULL COMMENT '什么时候（北京时间）',
+    kind    VARCHAR(16)  NOT NULL COMMENT 'open/show/hide/lesson/qpage/flip/ask/check/redate/uncheck/hand/unhand',
+    n       INT          NULL COMMENT '相关的第几节',
+    qid     VARCHAR(16)  NULL COMMENT '相关的题号',
+    detail  VARCHAR(600) NULL COMMENT '问 AI 的话、打卡日期、动手条目序号',
+    INDEX idx_event_date (ev_date)
+);
