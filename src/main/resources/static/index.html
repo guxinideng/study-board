@@ -375,6 +375,8 @@ h1{font-family:var(--serif);font-weight:700;font-size:30px;line-height:1.2;margi
 .aiin button svg{width:15px;height:15px}
 [hidden]{display:none!important}
 body:has(#aipage.on) .toast{bottom:auto;top:calc(64px + env(safe-area-inset-top,0px));left:50%}
+html.over-ai .scrim{z-index:31}
+html.over-ai .sheet{z-index:32}
 .ai-title{flex:1;margin:0;text-align:center;font-family:var(--serif);font-size:18px}
 .ai-clear{border:0;background:none;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;padding:8px 2px;min-width:38px}
 .ai-note{flex:none;max-width:728px;width:calc(100% - 32px);box-sizing:border-box;margin:4px auto 0;padding:9px 14px;border-radius:10px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--week);font-size:13px;line-height:1.6}
@@ -412,13 +414,13 @@ body:has(#aipage.on) .toast{bottom:auto;top:calc(64px + env(safe-area-inset-top,
   body{transition:padding-right .2s ease}
   html.side body{padding-right:420px}
   html.side .toast{left:calc((100% - 420px) / 2)}
-  .sheet{left:auto;top:0;right:0;bottom:0;width:420px;max-width:none;max-height:none;margin:0;border-radius:0;box-shadow:-1px 0 0 var(--rule),-16px 0 36px -24px rgba(0,0,0,.35);transform:translateX(105%)}
-  .sheet::after{display:none}
-  .sheet.open{transform:none;transition:transform .2s cubic-bezier(.2,.8,.3,1)}
-  .sheet.closing{transition:transform .18s cubic-bezier(.4,0,1,1)}
-  .grab{display:none}
-  .sh-body{padding-top:16px}
-  .sh-tools{top:14px}
+  html.dock .sheet{left:auto;top:0;right:0;bottom:0;width:420px;max-width:none;max-height:none;margin:0;border-radius:0;box-shadow:-1px 0 0 var(--rule),-16px 0 36px -24px rgba(0,0,0,.35);transform:translateX(105%)}
+  html.dock .sheet::after{display:none}
+  html.dock .sheet.open{transform:none;transition:transform .2s cubic-bezier(.2,.8,.3,1)}
+  html.dock .sheet.closing{transition:transform .18s cubic-bezier(.4,0,1,1)}
+  html.dock .grab{display:none}
+  html.dock .sh-body{padding-top:16px}
+  html.dock .sh-tools{top:14px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .gate{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background-color:var(--bg);background-image:radial-gradient(var(--dot) 1px,transparent 1.2px);background-size:18px 18px}
@@ -1269,7 +1271,12 @@ $("qpBack").onclick = () => closeQpage();
 function render(){ renderStats(); renderMini(); renderNext(); renderBoard(); renderQuiz(); fx = null; }
 
 function setView(v){ view=v; try{localStorage.setItem("view",v);}catch(e){} $("vGrid").setAttribute("aria-pressed",v==="grid"); $("vList").setAttribute("aria-pressed",v==="list"); renderBoard(); }
-$("vGrid").onclick=()=>setView("grid"); $("vList").onclick=()=>setView("list");
+$("vGrid").onclick = () => {
+  setView("grid"); dockDismissed = false;
+  const n = nextN(); if (dockReady && wide() && n) openSheet(n, true);
+};
+// 先按侧栏的样子收起来，再换视图
+$("vList").onclick = () => { if (sheetOpen) closeSheet(); setView("list"); };
 
 // ---- 写入：先改界面，后台写；失败隔 1、3、8 秒重试，离线等网络回来，都不行才出横幅 ----
 const queues = new Map();
@@ -1392,8 +1399,7 @@ const slim = ({role, content, show, lessons, acts}) => Object.assign({role, cont
 function lessonCard(n){
   const b = el("button","ai-card"); b.type = "button";
   b.append(el("span",null,`第 ${n} 节 ${CAT[n-1][0]}`), el("small",null,"看详情"));
-  // 先关 AI 页（它占着一条历史记录），关完再开详情
-  b.onclick = () => { closeAi(); setTimeout(() => openSheet(n), 260); };
+  b.onclick = () => openOverAi(n);
   return b;
 }
 const panels = new Map();
@@ -1537,9 +1543,13 @@ function toggleHand(n, k, p){
     (cur.size ? ref.set({done:[...cur].sort((a,b)=>a-b), at:new Date().toISOString()}) : ref.delete()).catch(() => toast("没存上，过会儿再点一下试试"));
   }, 400);
 }
-function openSheet(n){
-  if (!(sheetOpen && curN === n)) logEv("lesson", {n});
-  if (!sheetOpen || !$("sheet").contains(document.activeElement)) lastFocus = document.activeElement;
+function openSheet(n, auto){
+  if (!auto && !(sheetOpen && curN === n)) logEv("lesson", {n});
+  if (auto){ lastFocus = null; sheetAuto = true; }
+  else {
+    if (!sheetOpen || !$("sheet").contains(document.activeElement)) lastFocus = document.activeElement;
+    sheetAuto = false;
+  }
   const keepTop = sheetOpen && curN === n ? $("shBody").scrollTop : 0;
   const d = done.get(n), {p,m} = moduleOf(n);
   $("shK").textContent = `${p.name} · ${m[0]}`;
@@ -1564,36 +1574,66 @@ function openSheet(n){
   di.onclick = () => { try { di.showPicker(); } catch(e){} };
   const mk = (txt, cls, fn) => { const b=el("button","btn "+cls,txt); b.type="button"; b.onclick=fn; acts.append(b); };
   // 手机上打完卡关掉弹层；电脑右侧面板留着，原地刷新
-  const after = () => { if (wide()) openSheet(n); else closeSheet(); };
+  const after = () => { if (wide()) openSheet(n, sheetAuto); else closeSheet(); };
   if (ok){
     if (d){
       di.onchange = () => { const v = di.value, old = (done.get(n)||{}).date; if (!v || v===old || v>today()){ di.value = old || today(); paint(di.value); return; } paint(v); mark(n, v); toast(`第 ${n} 节改到 ${cn(v)}`, ()=>{ if (old) mark(n, old); }); };
       mk("取消打卡","danger",()=>{ const keep = done.get(n); unmark(n); after(); toast(`第 ${n} 节已取消打卡`, ()=>mark(n, keep && keep.date)); });
     } else { di.onchange = () => { if (!di.value || di.value>today()) di.value = today(); paint(di.value); }; mk("打卡","",()=>{ const t = di.value||today(); mark(n, t); after(); toast(`第 ${n} 节已打卡 · ${cn(t)}`, ()=>unmark(n)); }); }
   }
-  showSheet();
+  showSheet(auto);
 }
 // 弹层：打开时锁住背景，跟手拖动，下拉或快速下滑关闭，松手回弹
 let sheetOpen = false, scrollY0 = 0, locked = false;
 const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 function lockScroll(){ if (locked) return; locked = true; scrollY0 = window.scrollY; const b = document.body.style; b.position = "fixed"; b.top = `-${scrollY0}px`; b.left = "0"; b.right = "0"; b.overflow = "hidden"; }
 function unlockScroll(){ if (!locked) return; locked = false; const b = document.body.style; b.position = b.top = b.left = b.right = b.overflow = ""; window.scrollTo(0, scrollY0); }
-// 宽屏（≥900px）详情是右侧面板：不盖背景、不锁滚动，左边照常点；窄屏是底部弹层
+// 格子视图 + 宽屏（≥900px）：详情是右侧面板，不盖背景、不锁滚动，左边照常点，不用点就自己出来。
+// 列表视图和窄屏：详情是从底部居中弹出的弹层
 const WIDE = matchMedia("(min-width:900px)");
-const wide = () => WIDE.matches;
+const wide = () => WIDE.matches && view === "grid" && !overAi;
+// 在 AI 页里看详情：弹层直接盖在聊天上面，关掉还在原来的对话
+let overAi = false, underDock = 0;
+function openOverAi(n){
+  if (!overAi){
+    underDock = sheetOpen && wide() ? curN : 0;   // 底下原本开着的侧栏，关掉弹层后放回去
+    if (sheetOpen){ sheetOpen = false; document.documentElement.classList.remove("side"); $("sheet").classList.remove("open"); }
+    overAi = true; document.documentElement.classList.add("over-ai");
+  }
+  openSheet(n);
+}
+function endOverAi(){
+  overAi = false; document.documentElement.classList.remove("over-ai", "dock"); setInert();
+  const n = underDock; underDock = 0;
+  if (n && wide()) openSheet(n, true);
+}
+let sheetAuto = false, sheetPushed = false, dockDismissed = false, dockReady = false;
+// 自动亮出侧栏，停在第一节没学的课。他自己关掉过就不再弹，直到再点“格子”
+function autoDock(){
+  if (!dockReady || dockDismissed || sheetOpen || aiOpen || qpOpen || !wide()) return;
+  const n = nextN(); if (n) openSheet(n, true);
+}
+function userCloseSheet(){ if (wide()) dockDismissed = true; closeSheet(); }
 function setInert(){
   const w = $("wrap"); if (!w) return;
   w.inert = aiOpen || qpOpen || (sheetOpen && !wide());
-  $("sheet").inert = aiOpen || qpOpen;
+  $("sheet").inert = qpOpen || (aiOpen && !overAi);
+  $("aipage").inert = overAi && sheetOpen;
 }
 function applyMode(){
   if (!sheetOpen) return;
   const sh = $("sheet"), sc = $("scrim"), root = document.documentElement;
+  root.classList.toggle("dock", wide());   // 关闭动画期间要保留，所以关的时候不摘
   if (wide()){ sc.classList.remove("on"); sc.hidden = true; if (!qpOpen && !aiOpen) unlockScroll(); root.classList.add("side"); sh.setAttribute("aria-modal","false"); }
   else { root.classList.remove("side"); lockScroll(); sc.hidden = false; void sc.offsetHeight; sc.classList.add("on"); sh.setAttribute("aria-modal","true"); }
   setInert();
 }
-WIDE.addEventListener ? WIDE.addEventListener("change", applyMode) : WIDE.addListener(applyMode);
+function onWidth(){
+  // 自动出来的侧栏，窗口变窄后不能变成挡住页面的弹层
+  if (sheetOpen && sheetAuto && !wide()){ closeSheet(); return; }
+  applyMode(); autoDock();
+}
+WIDE.addEventListener ? WIDE.addEventListener("change", onWidth) : WIDE.addListener(onWidth);
 // 返回手势 / 返回键：打开弹层时压一条历史记录，后退就关掉最上面那层；用叉号等方式关时把这条记录消掉
 let layers = 0, skipPop = 0;
 function pushLayer(){ try { history.pushState({board:1}, ""); layers++; } catch(e){} }
@@ -1601,26 +1641,27 @@ function popLayer(){ if (layers > 0){ layers--; skipPop++; try { history.back();
 window.addEventListener("popstate", () => {
   if (skipPop > 0){ skipPop--; return; }
   if (layers > 0) layers--;
-  if (aiOpen) closeAi(true); else if (qpOpen) closeQpage(true); else if (sheetOpen) closeSheet(true);
+  if (overAi && sheetOpen) closeSheet(true); else if (aiOpen) closeAi(true); else if (qpOpen) closeQpage(true); else if (sheetOpen && sheetPushed) closeSheet(true);
 });
-function showSheet(){
+function showSheet(auto){
   const sh = $("sheet"), first = !sheetOpen;
   sheetOpen = true; clearTimeout(showSheet.t);
   sh.style.transition = ""; sh.style.transform = ""; $("scrim").style.opacity = "";
   sh.classList.remove("closing"); sh.hidden = false;
   applyMode();
   void sh.offsetHeight; sh.classList.add("open");
-  if (first) pushLayer();
-  sh.focus({preventScroll:true});
+  if (first){ sheetPushed = !wide(); if (sheetPushed) pushLayer(); }
+  if (!auto) sh.focus({preventScroll:true});
 }
 function closeSheet(fromPop){
   if (!sheetOpen) return; sheetOpen = false;
-  if (fromPop !== true) popLayer();
+  if (fromPop !== true && sheetPushed) popLayer();
+  sheetPushed = false; sheetAuto = false;
   const sh = $("sheet"), sc = $("scrim");
   sh.style.transition = ""; sh.style.transform = ""; sc.style.opacity = "";
   sh.classList.remove("open"); sh.classList.add("closing"); sc.classList.remove("on");
   document.documentElement.classList.remove("side"); setInert();
-  const fin = () => { if (sheetOpen) return; sh.hidden = true; sc.hidden = true; sh.classList.remove("closing"); if (!qpOpen && !aiOpen) unlockScroll(); if (lastFocus && lastFocus.focus && lastFocus.isConnected) lastFocus.focus({preventScroll:true}); };
+  const fin = () => { if (sheetOpen) return; sh.hidden = true; sc.hidden = true; sh.classList.remove("closing"); if (!qpOpen && !aiOpen) unlockScroll(); if (lastFocus && lastFocus.focus && lastFocus.isConnected) lastFocus.focus({preventScroll:true}); if (overAi) endOverAi(); };
   if (reduceMotion()) fin(); else showSheet.t = setTimeout(fin, wide() ? 190 : 230);
 }
 (() => {
@@ -1656,13 +1697,13 @@ function closeSheet(fromPop){
   grab.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") return; start(e.clientY, e.target); const mv = ev => move(ev.clientY, ev), up = () => { end(); window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); }; window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up); });
   sc.addEventListener("touchmove", e => { if (e.cancelable) e.preventDefault(); }, {passive:false});
 })();
-$("scrim").onclick = () => closeSheet(); $("shX").onclick = () => closeSheet();
+$("scrim").onclick = () => closeSheet(); $("shX").onclick = () => userCloseSheet();
 // 快捷键：Esc 关；详情里 ← → 换节；/ 跳到输入框；空格翻每日一题；⌘Z / Ctrl+Z 撤销最近一次打卡
 const typing = t => t && t.closest && t.closest("input,textarea,select,[contenteditable='true']");
 document.addEventListener("keydown", e => {
   if (e.key === "Escape"){
     if (e.target && e.target.value && e.target.closest && e.target.closest(".aiin,.qp-note")) return;
-    if (aiOpen) closeAi(); else if (qpOpen) closeQpage(); else if (sheetOpen) closeSheet();
+    if (overAi && sheetOpen) closeSheet(); else if (aiOpen) closeAi(); else if (qpOpen) closeQpage(); else if (sheetOpen) userCloseSheet();
     return;
   }
   if (e.isComposing || typing(e.target)) return;
@@ -1715,6 +1756,7 @@ boardApi.use("sample").then(s => { sample = s || null; if (!sample || aiOff) ret
     if (outbox.size) flush();
     if (!snap.metadata.fromCache){ clearTimeout(timer); $("sync").hidden = writable; if (!writable) $("sync").hidden = false; $("sync").textContent = "只读"; }
     render();
+    if (!snap.metadata.fromCache && !dockReady){ dockReady = true; autoDock(); }
   }, e => { clearTimeout(timer); loaded = true; $("sync").hidden = false; $("sync").textContent = "读取出错"; showBanner("进度没读出来，刷新一下试试。"); render(); });
   db.collection("quiz").onSnapshot(snap => {
     const m = new Map();
