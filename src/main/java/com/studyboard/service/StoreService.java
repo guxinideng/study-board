@@ -191,6 +191,14 @@ public class StoreService {
             }
             ObjectNode o = keep.addObject().put("role", role).put("content", x.get("content").asText());
             if (x.path("show").isTextual()) o.put("show", x.get("show").asText());
+            // 这句没发成功（原因），或这是断掉的半截回答：刷新后还能重发、撤销
+            if (x.path("fail").isTextual()) {
+                String why = x.get("fail").asText();
+                o.put("fail", why.length() > 60 ? why.substring(0, 60) : why);
+            }
+            if (x.path("cut").asBoolean(false)) o.put("cut", true);
+            if (x.path("paused").asBoolean(false)) o.put("paused", true);
+            if (x.path("at").canConvertToLong()) o.put("at", x.get("at").asLong()); // 这句是什么时候发的
             if (x.path("acts").isArray()) { // AI 这一轮改过什么
                 ArrayNode a = o.putArray("acts");
                 x.get("acts").forEach(v -> { if (a.size() < 20 && v.isTextual()) a.add(v.asText()); });

@@ -355,11 +355,46 @@ h1{font-family:var(--serif);font-weight:700;font-size:30px;line-height:1.2;margi
 .ask .log{display:flex;flex-direction:column;gap:10px}
 .ask .log:empty{display:none}
 .ask .me{align-self:flex-end;max-width:85%;background:var(--band);border-radius:14px 14px 4px 14px;padding:7px 12px;font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
-.ask .ans p{margin:0;font-size:14px;line-height:1.75;text-wrap:pretty;overflow-wrap:anywhere}
+.ask .ans p{margin:0;font-size:14px;line-height:1.75;overflow-wrap:anywhere}
 .ask .ans p+p{margin-top:4px}
-.ask .wait{font-size:14px;color:var(--faint)}
-.ask .wait::after{content:"";display:inline-block;width:1.2em;text-align:left;animation:aiDots 1.2s steps(4,end) infinite}
-@keyframes aiDots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+/* 回答的动效取自“我的 UI 元件库”：等待是流光文字加跳点，出字是逐个上浮加闪烁光标。字用 position 挪动，不影响换行 */
+.ask .wait{align-self:flex-start;display:flex;align-items:baseline;font-size:15px;font-weight:500}
+.ask .wait .shim{background:linear-gradient(100deg,var(--faint) 20%,var(--ink) 38%,var(--accent) 50%,var(--ink) 62%,var(--faint) 80%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:aiShim 1.8s linear infinite}
+.ask .wait i{font-style:normal;display:inline-block;color:var(--muted);animation:aiJump 1.2s infinite}
+.ask .wait i:nth-of-type(2){animation-delay:.18s}
+.ask .wait i:nth-of-type(3){animation-delay:.36s}
+@keyframes aiShim{from{background-position:120% 0}to{background-position:-100% 0}}
+@keyframes aiJump{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-4px);opacity:1}}
+/* 汉字用 transform 上浮（比挪 top 顺，不按整像素跳）；英文、标点和代码只淡入，免得换行位置变掉 */
+.ask .ch{animation:aiFade .26s ease-out both}
+.ask .ch.hz{display:inline-block;animation:aiRise .34s cubic-bezier(.25,.8,.35,1) both}
+@keyframes aiRise{0%{opacity:0;transform:translateY(6px);color:var(--accent)}65%{opacity:1;transform:translateY(-1.5px)}100%{opacity:1;transform:none}}
+@keyframes aiFade{from{opacity:0}to{opacity:1}}
+.ask .ans.live{align-self:stretch}
+/* 消息下面的小图标：鼠标移上去（手机上点一下消息）才出现 */
+.ask .msg{display:flex;flex-direction:column;min-width:0;outline:none}
+.ask .msg.u{align-items:flex-end}
+.ask .msg.a{align-items:flex-start}
+.ask .msg>.ans{max-width:100%}
+.msgbar{display:flex;align-items:center;gap:2px;height:26px;margin-bottom:-12px;font-size:12px;color:var(--faint);opacity:0;visibility:hidden;transition:opacity .15s,visibility 0s .15s}
+.msg:hover .msgbar,.msg:focus-within .msgbar{opacity:1;visibility:visible;transition:opacity .15s}
+.msgbar time{padding:0 6px}
+.msgbar button{width:28px;height:26px;border:0;border-radius:7px;padding:0;background:none;color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.msgbar button:hover{background:var(--band);color:var(--ink)}
+.msgbar button svg{width:15px;height:15px}
+.ask .fail.paused{color:var(--faint);align-self:flex-start;margin-top:-2px}
+.editing{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--muted);padding:0 4px}
+.editing[hidden]{display:none}
+.editing button{border:0;background:none;color:var(--accent);font:inherit;cursor:pointer;padding:4px 0}
+.ask .caret{display:inline-block;width:.5em;height:1.05em;margin-left:2px;vertical-align:-.17em;background:var(--accent);animation:aiBlink 1.05s steps(1) infinite}
+@keyframes aiBlink{50%{opacity:0}}
+.ask .me.failed{opacity:.72}
+.ask .fail{align-self:flex-end;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px 8px;margin-top:-6px;font-size:12.5px;color:var(--danger)}
+.ask .fail.cut{align-self:flex-start;justify-content:flex-start;margin-top:-8px}
+.ask .fail b{width:15px;height:15px;border-radius:50%;background:var(--danger);color:var(--paper);display:inline-flex;align-items:center;justify-content:center;font-size:11px;line-height:1}
+.ask .fail button{border:0;border-radius:99px;background:var(--band);color:var(--ink);font:inherit;padding:5px 12px;cursor:pointer}
+.ask .fail button:active{transform:scale(.95)}
+.ask .fail button:disabled{opacity:.4;cursor:default}
 .ask .aierr{font-size:13px;color:var(--danger);margin:0}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips:empty,.chips[hidden]{display:none}
@@ -748,9 +783,15 @@ html.over-ai .sheet{z-index:32}
   async function sample(input, {signal, onText, onTool} = {}){
     const [rules, ...rest] = input;
     await Promise.race([drain(), new Promise(ok => setTimeout(ok, 4000))]);
+    // 网卡住时请求既不成功也不报错：连续这么久一个字节都没收到，就当发送失败
+    const net = new AbortController(); let idle = 0;
+    const alive = () => { clearTimeout(idle); idle = setTimeout(() => net.abort(), window.AI_IDLE_MS || 60000); };
+    if (signal){ if (signal.aborted) net.abort(); else signal.addEventListener("abort", () => net.abort(), {once:true}); }
     let r;
-    try { r = await fetch("/api/ai/chat", {method:"POST", credentials:"same-origin", signal, headers:{"Content-Type":"application/json"}, body:JSON.stringify({context:rules.content, messages:rest})}); }
-    catch(e){ throw {code: signal && signal.aborted ? "cancelled" : "network"}; }
+    alive();
+    try { r = await fetch("/api/ai/chat", {method:"POST", credentials:"same-origin", signal:net.signal, headers:{"Content-Type":"application/json"}, body:JSON.stringify({context:rules.content, messages:rest})}); }
+    catch(e){ clearTimeout(idle); throw {code: signal && signal.aborted ? "cancelled" : "network"}; }
+    if (!r.ok || !r.body) clearTimeout(idle);
     if (r.status === 401){ showGate(); throw {code:"session_expired"}; }
     if (r.status === 503) throw {code:"not_granted"};
     if (!r.ok || !r.body) throw {code:"upstream"};
@@ -764,10 +805,10 @@ html.over-ai .sheet{z-index:32}
       else if (ev.type === "done") fin = true;
     };
     try {
-      for (;;){ const {value, done:end} = await rd.read(); if (end) break; buf += dec.decode(value, {stream:true}); const parts = buf.split("\n"); buf = parts.pop(); parts.forEach(line); }
+      for (;;){ alive(); const {value, done:end} = await rd.read(); if (end) break; buf += dec.decode(value, {stream:true}); const parts = buf.split("\n"); buf = parts.pop(); parts.forEach(line); }
       line(buf + dec.decode());
     } catch(e){ throw {code: signal && signal.aborted ? "cancelled" : "network", text}; }
-    finally { if (changed) refetchAll(); }   // AI 能改打卡、目标、打勾、笔记、每日一题，改过就全部重读
+    finally { clearTimeout(idle); if (changed) refetchAll(); }   // AI 能改打卡、目标、打勾、笔记、每日一题，改过就全部重读
     if (fail || !fin) throw {code: fail === "rate_limited" ? "rate_limited" : "upstream", hint: HINT[fail], text: text.trim()};
     return {text: text.trim(), truncated:false};
   }
@@ -1583,7 +1624,7 @@ let sample = null, aiStatus = null, aiOff = false, curN = 0;
 const convos = new Map();
 const convo = n => { if (!convos.has(n)) convos.set(n, {turns:[], busy:false, ctl:null, partial:"", err:""}); return convos.get(n); };
 const ICON_SEND = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg>';
-const ICON_STOP = '<svg viewBox="0 0 16 16"><rect x="4" y="4" width="8" height="8" rx="1.5" fill="currentColor"/></svg>';
+const ICON_STOP = '<svg viewBox="0 0 16 16" fill="currentColor"><rect x="3.8" y="3" width="3" height="10" rx="1.2"/><rect x="9.2" y="3" width="3" height="10" rx="1.2"/></svg>';
 function richText(t){
   const w = el("div","ans");
   t.split(/```[\w+-]*\n?/).forEach((part, i) => {
@@ -1594,7 +1635,184 @@ function richText(t){
 }
 const AI_CHIPS = [["讲清这节","用最简单的话讲清这节在讲什么，核心要记住哪几点。"],["考我一题","出一道和这节相关的面试题考我，先别给答案。"],["项目里怎么用","这节内容在真实项目里一般怎么用？举个具体例子。"],["我最近学得怎么样","查一下我最近 7 天的学习记录，说说进度怎么样、该复习什么。"]];
 const NO_KEY = "服务器上还没填 DeepSeek API key，AI 暂时回答不了。填好并重启服务后就能用。";
-const slim = ({role, content, show, lessons, acts}) => Object.assign({role, content}, show && show !== content ? {show} : {}, lessons ? {lessons} : {}, acts ? {acts} : {});
+const slim = ({role, content, show, lessons, acts, fail, cut, paused, at}) => Object.assign({role, content}, show && show !== content ? {show} : {}, lessons ? {lessons} : {}, acts ? {acts} : {}, fail ? {fail} : {}, cut ? {cut} : {}, paused ? {paused} : {}, at ? {at} : {});
+// 没发成功的问题和断掉的半截回答不发给 AI；已经改过数据的那一轮要发，免得它重复改
+const sent = turns => turns.filter((t, i) => !(t.cut && !t.acts) && !(t.fail && !(turns[i+1] && turns[i+1].acts)));
+// 逐字显示：网上来的字是一团一团的，这里匀成一个一个往外跳。跟着屏幕刷新走，速度慢慢变，不忽快忽慢
+// 每秒出几个字：平时按能跟着读的速度，积压多了（回答很长）才稍微加快，有上限
+const CPS = 18, CPS_MAX = 30;
+function liveNode(c){
+  if (!c.shown) { const w = el("div","wait"); w.append(el("span","shim","想一下"), el("i",null,"."), el("i",null,"."), el("i",null,".")); return w; }
+  const w = richText(c.shown); w.classList.add("live");
+  [...w.children].forEach(x => x.dataset.t = x.textContent);
+  (w.lastElementChild || w).append(el("span","caret"));
+  return w;
+}
+function addChars(box, text){
+  let i = 0;
+  for (const ch of text){
+    if (/\s/.test(ch)){ box.append(ch); continue; }
+    const sp = el("span", /[㐀-鿿]/.test(ch) ? "ch hz" : "ch", ch);
+    sp.style.animationDelay = Math.min(i++ * 14, 160) + "ms";
+    sp.onanimationend = () => sp.replaceWith(ch);   // 跳完就变回普通文字
+    box.append(sp);
+  }
+}
+// 前面已经画好的段落原样留着，只在末尾接着加字
+function patchLive(live, shown){
+  const fresh = [...richText(shown).children];
+  const caret = live.querySelector(".caret") || el("span","caret"); caret.remove();
+  fresh.forEach((f, i) => {
+    const old = live.children[i], text = f.textContent;
+    if (old && old.tagName === f.tagName && text.startsWith(old.dataset.t)){
+      if (text.length > old.dataset.t.length){ addChars(old, text.slice(old.dataset.t.length)); old.dataset.t = text; }
+    } else if (old){ f.dataset.t = text; old.replaceWith(f); }   // markdown 记号收掉了，这一段直接换
+    else { const n = document.createElement(f.tagName); n.dataset.t = text; addChars(n, text); live.append(n); }
+  });
+  while (live.children.length > fresh.length) live.lastElementChild.remove();
+  (live.lastElementChild || live).append(caret);
+}
+const nearEnd = b => b.scrollHeight - b.scrollTop - b.clientHeight < 120;
+function paintLive(key){
+  const P = livePanel(key), c = convo(key); if (!P || !P.live || !c.shown) return;
+  if (!P.live.classList.contains("live")){ const first = liveNode(Object.assign({}, c, {shown:""})); const w = el("div","ans live"); P.live.replaceWith(w); P.live = w; }
+  patchLive(P.live, c.shown);
+}
+// 换行时不一下子跳过去，几帧内滑到底；他自己往上翻了就不跟
+function glide(key){
+  const P = livePanel(key), b = P && convo(key).o.scroller(); if (!b) return;
+  const c = convo(key), gap = b.scrollHeight - b.clientHeight - b.scrollTop;
+  if (c.follow && gap > 0) b.scrollTop += Math.max(1, Math.ceil(gap * .22));
+}
+function typeOut(key){
+  const c = convo(key); if (c.timer) return;
+  let last = performance.now();
+  // 两种定时器的编号会撞号，记下是哪一种，取消时才不会误关别的定时器
+  const next = () => { c.timer = document.hidden ? {t:setTimeout(() => step(performance.now()), 30)} : {f:requestAnimationFrame(step)}; };
+  const step = now => {
+    c.timer = 0;
+    if (!c.busy || (c.ctl && c.ctl.signal.aborted)){ if (c.typed) c.typed(); return; }
+    const dt = Math.min(Math.max(now - last, 0), 100) / 1000; last = now;
+    const rest = Array.from(c.partial.slice(c.shown.length)), b = livePanel(key) && c.o.scroller();
+    if (b) c.follow = nearEnd(b);
+    if (rest.length){
+      const instant = document.hidden || !livePanel(key) || reduceMotion();
+      c.rate += (Math.min(CPS + rest.length * .04, CPS_MAX) - c.rate) * Math.min(1, dt * 2);
+      c.carry += c.rate * dt;
+      const n = instant ? rest.length : Math.min(Math.floor(c.carry), rest.length);
+      if (n > 0){ c.carry = Math.max(0, c.carry - n); c.shown += rest.slice(0, n).join(""); paintLive(key); }
+    } else if (c.typed){ c.typed(); return; }
+    glide(key);
+    // 字放完了、也滑到底了就停下，等下一团字来了再开始
+    if (rest.length || (c.follow && b && b.scrollHeight - b.clientHeight - b.scrollTop > 1)) next();
+  };
+  next();
+}
+// 回答收完后，等剩下的字放完再换成定稿
+const typedAll = c => new Promise(ok => {
+  if (c.shown.length >= c.partial.length) return ok();
+  if (c.ctl && c.ctl.signal.aborted) return ok();
+  const hide = () => { if (document.visibilityState === "hidden") done(); };
+  const done = () => { c.typed = null; clearTimeout(cap); document.removeEventListener("visibilitychange", hide); removeEventListener("pagehide", done); ok(); };
+  const cap = setTimeout(done, (c.partial.length - c.shown.length) / CPS * 1000 + 4000);
+  c.typed = done;
+  document.addEventListener("visibilitychange", hide); addEventListener("pagehide", done);
+  if (c.ctl) c.ctl.signal.addEventListener("abort", done, {once:true});
+});
+const CONTINUE = "上一轮回答中断了。前面列出的改动都已经生效，不要再调用任何会改数据的工具，把做了什么、结果怎样说完。";
+const svg = d => '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
+const ICON_RETRY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>';
+const ICON_EDIT = svg('<path d="M10.7 2.8a1.6 1.6 0 0 1 2.3 2.3L6 12.1l-3 .8.8-3z"/>');
+const ICON_COPY = svg('<rect x="5.5" y="5.5" width="8" height="8" rx="1.8"/><path d="M10.5 3.2v-.1c0-.6-.5-1.1-1.1-1.1H3.6C2.7 2 2 2.7 2 3.6v5.8c0 .6.5 1.1 1.1 1.1h.1"/>');
+const ICON_OK = svg('<path d="M3 8.5 6.4 12 13 4.8"/>');
+async function copyText(text){
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch(e){
+    const t = el("textarea"); t.value = text; t.style.cssText = "position:fixed;opacity:0"; document.body.append(t); t.select();
+    let ok = false; try { ok = document.execCommand("copy"); } catch(_){} t.remove(); return ok;
+  }
+}
+function when(at){
+  const d = new Date(at), mins = Math.floor((Date.now() - at) / 60000);
+  if (mins < 1) return "现在";
+  if (mins < 60) return mins + " 分钟前";
+  const hm = String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0");
+  return d.toDateString() === new Date().toDateString() ? hm : `${d.getMonth()+1}月${d.getDate()}日 ${hm}`;
+}
+function barButton(label, icon, fn){
+  const b = el("button"); b.type = "button"; b.title = label; b.setAttribute("aria-label", label); b.innerHTML = icon; b.onclick = () => fn(b); return b;
+}
+const copyButton = text => barButton("复制", ICON_COPY, async b => {
+  const ok = await copyText(text); if (!ok){ toast("没复制上，长按文字手动选一下"); return; }
+  b.innerHTML = ICON_OK; setTimeout(() => { b.innerHTML = ICON_COPY; }, 1200);
+});
+function withBar(side, node, bar){
+  const w = el("div","msg " + side); w.tabIndex = -1; w.append(node, bar);
+  if (bar.firstElementChild && bar.firstElementChild.tagName === "TIME"){
+    const t = bar.firstElementChild, tick = () => { t.textContent = when(+t.dataset.at); };
+    w.onmouseenter = w.onfocus = tick;   // “现在”“几分钟前”在显示出来时再算
+  }
+  return w;
+}
+// 重发和改写只给最后一条：改更早的会把后面聊的全冲掉
+function userMsg(key, t, node, isLast){
+  const c = convo(key), bar = el("div","msgbar");
+  if (t.at){ const tm = el("time",null,when(t.at)); tm.dataset.at = t.at; bar.append(tm); }
+  if (isLast && !c.busy){
+    const after = c.turns[c.turns.indexOf(t) + 1];
+    if (!(after && after.acts)) bar.append(barButton("重新回答", ICON_RETRY, () => redoTurn(key, t)));   // 改过数据的不给重来，免得改两遍
+    if (!t.show || t.show === t.content) bar.append(barButton("改了再发", ICON_EDIT, () => startEdit(key, t)));
+  }
+  bar.append(copyButton(t.show || t.content));
+  return withBar("u", node, bar);
+}
+function replyMsg(t){
+  const bar = el("div","msgbar"); bar.append(copyButton(t.content));
+  return withBar("a", richText(t.content), bar);
+}
+function redoTurn(key, t){
+  const c = convo(key), i = c.turns.indexOf(t); if (c.busy || i < 0) return;
+  c.turns.splice(i); c.editing = null; ask(key, t.content, t.show);
+}
+function startEdit(key, t){
+  const c = convo(key), P = livePanel(key); if (c.busy || !P) return;
+  c.editing = t; P.ta.value = t.content; paintAsk(key); P.ta.oninput(); P.ta.focus();
+}
+function stopEdit(key){
+  const c = convo(key), P = livePanel(key); c.editing = null;
+  if (P){ P.ta.value = ""; P.ta.oninput(); } paintAsk(key);
+}
+const GO_ON = "接着刚才停下的地方往下说。说过的不要重复，已经做过的改动不要再做。";
+function pausedRow(key, t){
+  const row = el("div","fail paused"), b = el("button",null,"继续"); b.type = "button";
+  b.onclick = () => { if (convo(key).busy) return; delete t.paused; ask(key, GO_ON, "继续"); };
+  row.append(el("span",null,"已暂停"), b); return row;
+}
+function retryTurn(key, t){
+  const c = convo(key), i = c.turns.indexOf(t); if (c.busy || i < 0) return;
+  const after = c.turns[i+1];
+  // 数据已经改过：不能把原话再发一遍（AI 会当成又要做一次），原话和结果留着，只让它接着说
+  if (after && after.acts){ delete t.fail; ask(key, CONTINUE, "继续"); return; }
+  c.turns.splice(i, after && after.cut ? 2 : 1);
+  ask(key, t.content, t.show);
+}
+function undoTurn(key, t){
+  const c = convo(key), i = c.turns.indexOf(t); if (c.busy || i < 0) return;
+  c.turns.splice(i, c.turns[i+1] && c.turns[i+1].cut ? 2 : 1); c.err = "";
+  paintAsk(key);
+  const P = livePanel(key);
+  if (P && !P.ta.value && (t.show || t.content) === t.content){ P.ta.value = t.content; P.ta.oninput(); P.ta.focus(); }
+  if (key === "A") syncAiChat(true); else c.o.done(c.turns.map(slim));
+}
+function failRow(key, t, i){
+  const c = convo(key), after = c.turns[i+1], changed = !!(after && after.acts);
+  const row = el("div","fail" + (after && after.cut ? " cut" : ""));
+  row.append(el("b",null,"!"), el("span",null, changed ? t.fail + "（上面的改动已经生效）" : t.fail));
+  const add = (label, fn) => { const b = el("button",null,label); b.type = "button"; b.disabled = c.busy; b.onclick = () => fn(key, t); row.append(b); };
+  add(changed ? "继续说完" : "重新发送", retryTurn);
+  if (!changed) add("撤销", undoTurn);
+  return row;
+}
 function lessonCard(n){
   const b = el("button","ai-card"); b.type = "button";
   b.append(el("span",null,`第 ${n} 节 ${CAT[n-1][0]}`), el("small",null,"看详情"));
@@ -1609,12 +1827,16 @@ function askSec(key, o){
   const ta = el("textarea"); ta.rows = 1; ta.placeholder = o.ph; ta.setAttribute("aria-label","问 AI");
   const go = el("button"); go.type = "submit";
   form.append(ta, go);
-  box.append(el("h4",null,"问 AI"), log, chips, form);
-  panels.set(key, {box, log, chips, ta, go, live:null});
+  const bar = el("div","editing"), no = el("button",null,"取消"); bar.hidden = true; no.type = "button"; no.onclick = () => stopEdit(key);
+  bar.append(el("span",null,"在改上一条，发出去会换掉它和它的回答"), no);
+  box.append(el("h4",null,"问 AI"), log, chips, bar, form);
+  panels.set(key, {box, log, chips, ta, go, bar, live:null});
   const fit = () => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 132) + "px"; go.disabled = !convo(key).busy && !ta.value.trim(); };
   ta.oninput = fit;
   ta.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229){ e.preventDefault(); form.requestSubmit ? form.requestSubmit() : form.onsubmit(e); } };
-  form.onsubmit = e => { e.preventDefault(); const c = convo(key); if (c.busy){ c.ctl && c.ctl.abort(); return; } const q = ta.value.trim(); if (!q) return; ta.value = ""; fit(); ask(key, q); };
+  form.onsubmit = e => { e.preventDefault(); const c = convo(key); if (c.busy){ c.ctl && c.ctl.abort(); return; } const q = ta.value.trim(); if (!q) return; ta.value = ""; fit();
+    if (c.editing){ const i = c.turns.indexOf(c.editing); c.editing = null; if (i >= 0) c.turns.splice(i); }
+    ask(key, q); };
   o.chips.forEach(([lab, q]) => { const b = el("button","chip",lab); b.type = "button"; b.onclick = () => ask(key, q, lab); chips.append(b); });
   queueMicrotask(() => paintAsk(key));
   return box;
@@ -1628,18 +1850,30 @@ function paintAsk(key){
     const d = el("details","ai-mem"); d.open = !!c.memOpen; d.ontoggle = () => { c.memOpen = d.open; };
     d.append(el("summary",null,"更早的对话已压缩成记忆"), el("p",null,aiMem)); P.log.append(d);
   }
-  c.turns.forEach(t => {
-    if (t.role === "user"){ P.log.append(el("div","me",t.show || t.content)); return; }
-    (t.lessons || []).forEach(n => P.log.append(lessonCard(n)));
-    (t.acts || []).forEach(a => P.log.append(el("p","ai-act",a)));
-    if (t.content) P.log.append(richText(t.content));
+  let failed = null;   // 失败提示放在这一轮的最后：有半截回答就跟在回答后面
+  const lastUser = c.turns.map(t => t.role).lastIndexOf("user");
+  if (c.editing && c.turns.indexOf(c.editing) !== lastUser) c.editing = null;
+  P.bar.hidden = !c.editing;
+  c.turns.forEach((t, i) => {
+    if (t.role === "user"){
+      const bubble = el("div","me" + (t.fail ? " failed" : ""),t.show || t.content);
+      P.log.append(t.fail ? bubble : userMsg(key, t, bubble, i === lastUser));
+      failed = t.fail ? [t, i] : null;
+    } else {
+      (t.lessons || []).forEach(n => P.log.append(lessonCard(n)));
+      (t.acts || []).forEach(a => P.log.append(el("p","ai-act",a)));
+      if (t.content) P.log.append(replyMsg(t));
+      if (t.paused && i === c.turns.length - 1 && !c.busy) P.log.append(pausedRow(key, t));
+    }
+    const next = c.turns[i+1];
+    if (failed && !(next && next.role === "assistant")){ P.log.append(failRow(key, ...failed)); failed = null; }
   });
   if (c.busy){ (c.lessons || []).forEach(n => P.log.append(lessonCard(n))); (c.acts || []).forEach(a => P.log.append(el("p","ai-act",a))); }
   P.live = null;
-  if (c.busy){ P.live = c.partial ? richText(c.partial) : el("div","wait","想一下"); P.log.append(P.live); }
+  if (c.busy){ P.live = liveNode(c); P.log.append(P.live); }
   if (c.err) P.log.append(el("p","aierr",c.err));
   P.chips.hidden = (!c.o.keepChips && c.turns.length > 0) || c.busy;
-  P.go.innerHTML = c.busy ? ICON_STOP : ICON_SEND; P.go.setAttribute("aria-label", c.busy ? "停止" : "发送");
+  P.go.innerHTML = c.busy ? ICON_STOP : ICON_SEND; P.go.setAttribute("aria-label", c.busy ? "暂停" : "发送"); P.go.title = c.busy ? "暂停" : "";
   P.go.disabled = !c.busy && !P.ta.value.trim();
   if (L.clientHeight) L.scrollTop = atEnd ? L.scrollHeight : top;
 }
@@ -1649,11 +1883,13 @@ function aiFollow(key, force){
 }
 async function ask(key, text, label){
   const c = convo(key); if (c.busy || !sample || (aiOff && key !== "A") || !c.o) return;
-  c.turns.push({role:"user", content:text, show:label || text});
+  c.editing = null;
+  c.turns.push({role:"user", content:text, show:label || text, at:Date.now()});
   logEv("ask", {key, text:(label || text).slice(0, 300)});
-  c.busy = true; c.partial = ""; c.err = ""; c.lessons = []; c.acts = []; c.ctl = new AbortController();
+  const mine = c.turns[c.turns.length - 1];
+  c.busy = true; c.partial = ""; c.shown = ""; c.rate = CPS; c.carry = 0; c.follow = true; c.err = ""; c.lessons = []; c.acts = []; c.ctl = new AbortController();
   paintAsk(key); aiFollow(key, true);
-  const input = [{role:"user", content:c.o.rules()}, ...c.turns.slice(key === "A" ? -24 : -16).map(({role, content, acts}) => ({role, content: content || (acts || []).join("；")}))];
+  const input = [{role:"user", content:c.o.rules()}, ...sent(c.turns).slice(key === "A" ? -24 : -16).map(({role, content, acts}) => ({role, content: content || (acts || []).join("；")}))];
   try {
     const reply = text => Object.assign({role:"assistant", content:text}, c.lessons.length ? {lessons:c.lessons.slice(0,8)} : {}, c.acts.length ? {acts:c.acts.slice(0,20)} : {});
     c.reply = reply;
@@ -1664,24 +1900,33 @@ async function ask(key, text, label){
       paintAsk(key); aiFollow(key);
     };
     const r = await sample(input, {cache:false, effort:"low", signal:c.ctl.signal, onTool, onText:({text}) => {
-      c.partial = text; const P = livePanel(key);
-      if (P && P.live){ const fresh = richText(text); P.live.replaceWith(fresh); P.live = fresh; aiFollow(key); }
+      c.partial = text; typeOut(key);
     }});
+    typeOut(key); await typedAll(c);
+    if (c.ctl.signal.aborted) throw {code:"cancelled", text:r.text};   // 字还没放完就按了暂停
     c.turns.push(reply(r.text));
     if (r.truncated) c.err = "回答到长度上限被截断了，可以让它接着说。";
   } catch(e){
     const code = e && e.code;
-    // 中途断了也要留下已经改过什么
-    if ((e && e.text) || c.acts.length) c.turns.push(c.reply((e && e.text) || ""));
+    // 暂停时停在他看到的地方，没显示出来的不留
+    const got = code === "cancelled" ? c.shown.trim() : (e && e.text) || "";
+    let why = "";
     if (code === "not_granted" && key === "A") c.err = NO_KEY;
     else if (["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"].includes(code)) aiOff = true;
-    else if (code === "cancelled") {}
-    else if (code === "rate_limited") c.err = "问得太密了，过一会儿再问。";
-    else if (code === "session_expired") c.err = "登录过期了，重新登录再问。";
-    else if (code === "refused") c.err = "这个问题没得到回答，换个问法试试。";
-    else c.err = (e && e.hint) || "没连上，再发一次试试。";
+    else if (code === "cancelled") why = got || c.acts.length ? "" : "已暂停";
+    else if (code === "rate_limited") why = "问得太密了，过一会儿再发";
+    else if (code === "session_expired") why = "登录过期了，登录后再发";
+    else if (code === "refused") why = "没得到回答，换个问法试试";
+    else why = (e && e.hint) || (got || c.acts.length ? "回答中断了" : "发送失败");
+    // 中途断了也要留下已经改过什么
+    if (got || c.acts.length){
+      const part = c.reply(got); if (why && !c.acts.length) part.cut = true;
+      if (code === "cancelled") part.paused = true;
+      c.turns.push(part);
+    }
+    if (why) mine.fail = why;
   } finally {
-    c.busy = false; c.ctl = null; c.partial = "";
+    c.busy = false; c.ctl = null; c.partial = ""; c.shown = ""; if (c.timer){ if (c.timer.f) cancelAnimationFrame(c.timer.f); else clearTimeout(c.timer.t); } c.timer = 0;
     paintAsk(key); aiFollow(key);
     if (c.o.done && c.turns.length) c.o.done(c.turns.map(slim));
   }
@@ -1705,17 +1950,17 @@ const pageAsk = () => askSec("A", {rules:aiPageRules, chips:AI_CHIPS, keepChips:
 let aiMem = "", aiMemFetched = false, aiCompact = null, aiQueue = Promise.resolve(), aiGen = 0;
 const aiLater = job => { aiQueue = aiQueue.then(job).catch(() => {}); };
 function saveAiChat(turns){ return db.doc("aichat/main").set({turns:turns.slice(-40), at:new Date().toISOString()}); }
-function syncAiChat(){
+function syncAiChat(evenEmpty){
   if (!db || !writable) return;
   const gen = aiGen;
   aiLater(async () => {
-    const c = convo("A"); if (gen !== aiGen || !c.turns.length) return;
-    const sent = c.turns.slice(-40);
-    await saveAiChat(sent.map(slim));
-    if (!aiCompact || c.busy) return;
+    const c = convo("A"); if (gen !== aiGen || (!c.turns.length && !evenEmpty)) return;
+    const saved = c.turns.slice(-40);
+    await saveAiChat(saved.map(slim));
+    if (!aiCompact || c.busy || !saved.length) return;
     const r = await aiCompact();   // 不够长时服务器直接返回，不会花 token
     if (!r || !r.compacted || gen !== aiGen) return;
-    const first = sent[sent.length - r.turns.length], i = c.turns.indexOf(first);
+    const first = saved[saved.length - r.turns.length], i = c.turns.indexOf(first);
     if (i > 0) c.turns.splice(0, i); else if (!c.busy) c.turns = r.turns;
     aiMem = r.memory; paintAsk("A"); aiFollow("A");
   });
