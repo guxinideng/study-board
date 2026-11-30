@@ -1,0 +1,1190 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Javaweb 打卡板</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Serif+SC:wght@600;700&display=swap" media="print" onload="this.media='all'">
+<style>
+/* 布局：方格本上的一张打卡表。抬头 → 总览纸片（大数字 + 200 格缩略图）→ 下次学的几节 + 周柱状图 → 按阶段的模块行。每节右上角的圆点是学法 */
+:root{
+  --bg:#eaeeeb; --dot:#d2dad5; --paper:#fbfcfa; --band:#e3e9e5; --band-2:#d8e0db; --rule:#d0d9d4;
+  --ink:#13201a; --muted:#53625b; --faint:#88958f;
+  --accent:#1d6b55; --accent-2:#4f9a83; --on-accent:#f2faf6; --week:#d68f12; --on-week:#2b1b00; --danger:#b23a2e; --hot:#c63f2b; --cool:#2d68b0;
+  --shadow:0 1px 2px rgba(19,32,26,.06),0 8px 24px -12px rgba(19,32,26,.18);
+  --fig:"Barlow Condensed","DIN Alternate","Arial Narrow",sans-serif;
+  --serif:"Noto Serif SC","Songti SC","STSong",serif;
+  --text:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1512; --dot:#1c2520; --paper:#151d19; --band:#1b2520; --band-2:#222e28; --rule:#2a3631;
+  --ink:#e3ebe6; --muted:#9caaa3; --faint:#6a7872;
+  --accent:#58c09f; --accent-2:#2f7d66; --on-accent:#07201a; --week:#f2b542; --on-week:#2b1b00; --danger:#ff8a7a; --hot:#ff7d68; --cool:#7fb1ee;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px -14px rgba(0,0,0,.6);
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1512; --dot:#1c2520; --paper:#151d19; --band:#1b2520; --band-2:#222e28; --rule:#2a3631;
+  --ink:#e3ebe6; --muted:#9caaa3; --faint:#6a7872;
+  --accent:#58c09f; --accent-2:#2f7d66; --on-accent:#07201a; --week:#f2b542; --on-week:#2b1b00; --danger:#ff8a7a; --hot:#ff7d68; --cool:#7fb1ee;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px -14px rgba(0,0,0,.6);
+  color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0}
+body{background-color:var(--bg);background-image:radial-gradient(var(--dot) 1px,transparent 1.2px);background-size:18px 18px;color:var(--ink);font-family:var(--text);font-size:14px;line-height:1.55;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:1060px;margin:0 auto;padding-block:22px 110px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.fig{font-family:var(--fig);font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* 抬头 */
+.mast{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.eyebrow{font-size:12px;letter-spacing:.12em;color:var(--muted)}
+h1{font-family:var(--serif);font-weight:700;font-size:30px;line-height:1.2;margin:2px 0 0;letter-spacing:.02em}
+.mast .r{text-align:right;font-size:13px;color:var(--muted)}
+.mast .r .fig{font-size:18px;font-weight:600;color:var(--ink)}
+.sync{display:block;font-size:12px;color:var(--faint)}
+.sync::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--faint);margin-right:6px;vertical-align:1px}
+.sync.ok::before{background:var(--accent)}
+.banner{margin-bottom:12px;background:var(--paper);border-radius:8px;padding:9px 12px;font-size:13px;color:var(--muted);box-shadow:inset 0 0 0 1px var(--rule)}
+
+/* 总览纸片 */
+.sheetcard{background:var(--paper);border-radius:14px;box-shadow:var(--shadow);padding:22px 24px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:32px;align-items:center}
+.big{font-family:var(--fig);font-weight:700;font-size:104px;line-height:.85;letter-spacing:-.015em;font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:6px}
+.big small{font-size:36px;font-weight:500;color:var(--faint)}
+.big .pct{margin-left:auto;font-size:15px;font-weight:600;color:var(--accent);letter-spacing:.04em;align-self:flex-start;padding:3px 8px;border-radius:999px;background:var(--band)}
+.verdict{font-size:16px;line-height:1.7;margin:14px 0 0;text-wrap:pretty}
+.verdict b{font-weight:600;background:linear-gradient(transparent 62%,color-mix(in srgb,var(--week) 38%,transparent) 62%)}
+.facts{display:flex;flex-wrap:wrap;gap:6px 0;margin-top:16px;padding-top:12px;border-top:1px dashed var(--rule);font-size:12px;color:var(--muted)}
+.facts span{padding-right:14px;margin-right:14px;border-right:1px solid var(--rule);white-space:nowrap}
+.facts span:last-child{border-right:0;margin-right:0;padding-right:0}
+.facts b{font-family:var(--fig);font-size:19px;font-weight:600;color:var(--ink);margin-right:3px}
+.map h2{font-size:12px;font-weight:500;letter-spacing:.06em;color:var(--muted);margin:0 0 8px;display:flex;justify-content:space-between}
+.mini{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:3px}
+.mini button{aspect-ratio:1;border:0;padding:0;border-radius:2px;background:var(--band);cursor:pointer}
+.mini button.alt{background:var(--band-2)}
+.mini button.done{background:var(--accent)}
+.mini button.wk{background:var(--week)}
+.mini button.nx{background:transparent;box-shadow:inset 0 0 0 1.5px var(--accent)}
+.phases{display:flex;margin-top:8px;font-size:11px;color:var(--faint);gap:2px}
+.phases span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border-top:2px solid var(--rule);padding-top:3px;min-width:0}
+.phases span.on{border-top-color:var(--accent);color:var(--muted)}
+
+/* 下一节 + 周图 */
+.duo{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;margin-top:14px;align-items:stretch}
+.side{display:flex;flex-direction:column;gap:14px;min-width:0}
+.next{background:var(--accent);color:var(--on-accent);border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--shadow)}
+#nK{font-size:12px;letter-spacing:.08em;opacity:.8}
+.next .t{display:flex;gap:14px;align-items:flex-start}
+.next .t .fig{font-size:52px;font-weight:700;line-height:.85}
+.next .t .tt{font-size:18px;font-weight:600;line-height:1.4;overflow-wrap:anywhere;min-width:0}
+.next .t .tt small{display:block;font-size:12px;font-weight:400;opacity:.8;margin-top:2px}
+.next .after{font-size:12px;opacity:.75;border-top:1px solid color-mix(in srgb,var(--on-accent) 25%,transparent);padding-top:10px}
+.next .go{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.next .go .after{border:0;padding:0}
+.ptime{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.ptime .fig{font-size:46px;font-weight:700;line-height:.9}
+.ptime .u{font-size:15px;font-weight:600;margin-right:6px}
+.ptime small{font-size:12px;opacity:.8}
+.plist{display:flex;flex-direction:column;margin-top:-2px}
+.prow{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border:0;border-top:1px solid color-mix(in srgb,var(--on-accent) 20%,transparent);background:none;color:inherit;text-align:left;cursor:pointer;width:100%}
+.prow:first-child{border-top:0}
+.prow .n{font-size:22px;font-weight:600;line-height:1}
+.prow .ti{min-width:0;overflow-wrap:anywhere;font-size:14px;font-weight:500;line-height:1.4}
+.prow .ti small{display:block;font-size:12px;font-weight:400;opacity:.78;margin-top:1px}
+.prow .sp{font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:color-mix(in srgb,var(--on-accent) 16%,transparent);white-space:nowrap}
+.prow .lv{margin-right:7px;vertical-align:1px;box-shadow:0 0 0 1.5px var(--on-accent)}
+.prow .lv.l{background:color-mix(in srgb,var(--on-accent) 55%,transparent);opacity:1}
+.prow .lv.s{background:transparent;box-shadow:inset 0 0 0 1.5px var(--on-accent)}
+@media (hover:hover){.prow:hover .ti{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}}
+.prep{border-radius:10px;background:color-mix(in srgb,var(--on-accent) 11%,transparent);padding:0 14px}
+.prep>summary{cursor:pointer;padding:11px 0;font-weight:600;font-size:14px;list-style:none;display:flex;justify-content:space-between;gap:10px}
+.prep>summary::-webkit-details-marker{display:none}
+.prep>summary::after{content:"展开";font-weight:400;font-size:12px;opacity:.8;white-space:nowrap}
+.prep[open]>summary::after{content:"收起"}
+.prep h4{font-size:12px;letter-spacing:.06em;opacity:.8;margin:4px 0 2px;font-weight:500}
+.prep ul{margin:0 0 12px;padding-left:18px;font-size:13px;line-height:1.65}
+.prep li+li{margin-top:4px}
+.prep .qa{margin-bottom:10px}
+.next .qa .hot{background:color-mix(in srgb,var(--on-accent) 20%,transparent);color:inherit}
+.next .qa .src{opacity:.7}
+.btn{appearance:none;border:0;border-radius:9px;padding:11px 18px;font-weight:600;font-size:15px;cursor:pointer;background:var(--accent);color:var(--on-accent);white-space:nowrap}
+.btn:disabled{opacity:.45;cursor:default}
+.btn,.prow,.row,.cell{transition:transform .32s cubic-bezier(.2,1.7,.4,1)}
+.btn:not(:disabled):active{transform:scale(.95);transition-duration:.08s}
+.prow:active,.row:active{transform:scale(.985);transition-duration:.08s}
+.btn.light{background:var(--on-accent);color:var(--accent)}
+.btn.quiet{background:transparent;color:var(--muted);padding-inline:10px}
+.btn.danger{background:transparent;color:var(--danger);box-shadow:inset 0 0 0 1px currentColor}
+.weeks{background:var(--paper);border-radius:14px;padding:16px 18px 10px;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.weeks h2{font-size:12px;font-weight:500;letter-spacing:.06em;color:var(--muted);margin:0;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.goal{display:inline-flex;align-items:center;gap:6px}
+.goal button{width:24px;height:24px;border-radius:6px;border:0;background:var(--band);cursor:pointer;padding:0;line-height:1;color:var(--ink)}
+.goal .fig{font-size:17px;font-weight:600;color:var(--ink);min-width:1.3em;text-align:center}
+.chart{display:block;width:100%;height:120px;margin-top:auto}
+/* 复习一题 */
+.quiz{flex:1;background:var(--paper);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px;min-height:0}
+.quiz[hidden]{display:none}
+.quiz h2{font-size:12px;font-weight:500;letter-spacing:.06em;color:var(--muted);margin:0;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.quiz .swap{border:0;background:var(--band);border-radius:6px;padding:3px 10px;font-size:12px;cursor:pointer;color:var(--muted)}
+.quiz .from{font-size:12px;color:var(--faint);display:flex;gap:8px;align-items:center}
+.quiz .from .fig{font-size:14px;font-weight:600;color:var(--muted)}
+.quiz .from .hot{font-size:11px;line-height:1.6;padding:0 6px;border-radius:4px;background:color-mix(in srgb,var(--hot) 13%,transparent);color:var(--hot)}
+.quiz .q{font-family:var(--serif);font-weight:600;font-size:18px;line-height:1.5;margin:0}
+.quiz .a{margin:0;font-size:13.5px;line-height:1.8;color:var(--ink);border-top:1px dashed var(--rule);padding-top:10px}
+.quiz .reveal{align-self:flex-start;margin-top:auto;border:0;border-radius:9px;padding:8px 16px;font-weight:600;font-size:14px;cursor:pointer;background:var(--band);color:var(--ink)}
+.chart text{font-family:var(--fig);font-size:12px;fill:var(--faint)}
+
+/* 课程表 */
+.bar{display:flex;justify-content:flex-end;align-items:center;gap:12px;flex-wrap:wrap;margin:30px 0 0}
+.key{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.key i{width:12px;height:12px;border-radius:3px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--rule)}
+.key i.d{background:var(--accent);box-shadow:none}
+.key i.w{background:var(--week);box-shadow:none}
+.key i.n{box-shadow:inset 0 0 0 2px var(--accent)}
+.seg{display:inline-flex;padding:3px;border-radius:9px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--rule);font-size:13px}
+.seg button{border:0;background:none;padding:4px 12px;border-radius:6px;cursor:pointer;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.phase{margin-top:22px;background:var(--paper);border-radius:14px;box-shadow:var(--shadow);padding:16px 20px 6px}
+.ph-h{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.ph-h h2{font-family:var(--serif);font-weight:700;font-size:19px;margin:0;letter-spacing:.02em}
+.ph-h .fig{font-size:15px;font-weight:600;color:var(--muted)}
+.ph-h .fig b{color:var(--ink)}
+.track{display:flex;gap:3px;margin:10px 0 4px;height:5px}
+.track span{position:relative;background:var(--band);border-radius:3px;overflow:hidden}
+.track span i{position:absolute;inset:0 auto 0 0;background:var(--accent)}
+.mod{display:grid;grid-template-columns:210px minmax(0,1fr);gap:6px 20px;padding:12px 0;border-top:1px solid var(--rule)}
+.track+.mod{border-top:0}
+.mod.flash{animation:flash 1.2s ease-out}
+@keyframes flash{0%{background:color-mix(in srgb,var(--week) 30%,transparent)}100%{background:transparent}}
+.mod-h{display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:none;border:0;padding:0;text-align:left;cursor:pointer}
+.mod-h .name{font-weight:600;font-size:14px;line-height:1.4}
+.mod-h .sub{font-size:12px;color:var(--faint)}
+.mod-h .sub .fig{font-size:14px;color:var(--muted);font-weight:600}
+.mod-h .sub .ok{color:var(--accent);font-weight:600}
+.mod.closed .body{display:none}
+.mod.closed .mod-h .sub::after{content:" · 已收起";color:var(--faint)}
+.grid{display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start}
+.cell{position:relative;width:54px;height:50px;border-radius:7px;border:0;background:var(--bg);box-shadow:inset 0 0 0 1px var(--rule);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 0 4px;line-height:1.05;overflow:hidden;transition:transform .12s ease}
+.cell:active{transform:scale(.92);transition-duration:.08s}
+.cell .n{font-family:var(--fig);font-weight:600;font-size:19px;font-variant-numeric:tabular-nums}
+.cell .d{font-family:var(--fig);font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums}
+.cell .len{position:absolute;left:6px;bottom:5px;height:2px;border-radius:1px;background:currentColor;opacity:.22}
+.cell.done{background:var(--accent);box-shadow:none;color:var(--on-accent)}
+.cell.done .d{color:var(--on-accent);opacity:.75}
+.cell.wk{background:var(--week);color:var(--on-week)}
+.cell.wk .d{color:var(--on-week);opacity:.8}
+.cell.nx{background:var(--paper);box-shadow:inset 0 0 0 2px var(--accent);color:var(--accent)}
+.cell.nx::after{content:"下一节";position:absolute;top:3px;left:0;right:0;text-align:center;font-size:9px;letter-spacing:.05em}
+.cell.nx .n{margin-top:8px}
+.cell.pending{opacity:.55}
+@media (hover:hover){.cell:hover{box-shadow:inset 0 0 0 2px var(--ink)}}
+.list{display:flex;flex-direction:column}
+.row{display:grid;grid-template-columns:36px minmax(0,1fr) auto 22px;gap:10px;align-items:center;padding:7px 0;border:0;border-top:1px dashed var(--rule);background:none;text-align:left;cursor:pointer;width:100%}
+.row:first-child{border-top:0;padding-top:0}
+.row .n{font-family:var(--fig);font-size:17px;font-weight:600;color:var(--faint);font-variant-numeric:tabular-nums}
+.row .ti{min-width:0;overflow-wrap:anywhere}
+.row .ti small{display:block;font-size:11px;color:var(--faint)}
+.row .du{font-family:var(--fig);font-size:15px;color:var(--faint);font-variant-numeric:tabular-nums}
+.row .ck{width:20px;height:20px;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--rule);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+.row .ck{position:relative;cursor:pointer;transition:box-shadow .15s}
+.row .ck::after{content:"";position:absolute;inset:-12px}
+@media (hover:hover){.row .ck:hover{box-shadow:inset 0 0 0 2px var(--accent)}}
+.row.done .ti{color:var(--muted)}
+.row.done .ck{background:var(--accent);box-shadow:none;color:var(--on-accent)}
+.row.wk .ck{background:var(--week);color:var(--on-week)}
+.row.nx .n{color:var(--accent)}
+.row.nx .ck{box-shadow:inset 0 0 0 2px var(--accent)}
+.foot{margin-top:20px;font-size:12px;color:var(--faint);text-align:center;text-wrap:balance}
+
+/* 学法圆点：红 重点原速 / 蓝 要会可提速 / 灰 了解倍速过 / 空心 只看结论 */
+.lv{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none;background:var(--faint)}
+.lv.k{background:var(--hot)}
+.lv.b{background:var(--cool)}
+.lv.l{background:var(--faint);opacity:.7}
+.lv.s{background:transparent;box-shadow:inset 0 0 0 1.5px var(--faint)}
+.cell .lv{position:absolute;top:5px;right:5px;width:7px;height:7px}
+.cell.done .lv,.cell.wk .lv{box-shadow:0 0 0 1.5px var(--paper)}
+.cell.done .lv.s,.cell.wk .lv.s{box-shadow:inset 0 0 0 1.5px currentColor}
+.cell.done .lv.l,.cell.wk .lv.l{background:currentColor;opacity:.55}
+.row{grid-template-columns:36px minmax(0,1fr) auto auto 22px}
+.row .ti .lv{margin-right:7px;vertical-align:1px}
+.row .sp,.tag{font-size:11px;padding:1px 8px;border-radius:999px;background:var(--band);color:var(--muted);white-space:nowrap}
+.row .sp.k,.tag.k{color:var(--hot);background:color-mix(in srgb,var(--hot) 12%,transparent)}
+.row .sp.b,.tag.b{color:var(--cool);background:color-mix(in srgb,var(--cool) 12%,transparent)}
+.row.done .sp{opacity:.6}
+.mod-h .note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:3px;text-wrap:pretty}
+.keys{display:flex;flex-direction:column;gap:8px}
+.key i.lv{width:9px;height:9px;border-radius:50%;box-shadow:none;background:var(--faint)}
+.key i.lv.k{background:var(--hot)}
+.key i.lv.b{background:var(--cool)}
+.key i.lv.l{opacity:.7}
+.key i.lv.s{background:transparent;box-shadow:inset 0 0 0 1.5px var(--faint)}
+
+/* 面试题折叠 */
+.qa{display:flex;flex-direction:column}
+.qa details{border-top:1px dashed color-mix(in srgb,currentColor 24%,transparent)}
+.qa details:first-child{border-top:0}
+.qa summary{cursor:pointer;padding:8px 0;font-size:14px;line-height:1.45;list-style:none;display:flex;gap:8px;align-items:flex-start}
+.qa summary::-webkit-details-marker{display:none}
+.qa summary::before{content:"+";font-family:var(--fig);font-weight:600;font-size:16px;line-height:1.25;width:10px;flex:none;opacity:.55}
+.qa details[open] summary::before{content:"−"}
+.qa .qt{flex:1;min-width:0}
+.qa .hot{flex:none;font-size:11px;line-height:1.6;padding:0 6px;border-radius:4px;margin-top:1px;background:color-mix(in srgb,var(--hot) 13%,transparent);color:var(--hot)}
+.qa .src{flex:none;font-family:var(--fig);font-size:13px;opacity:.6;margin-top:1px}
+.qa p{margin:0 0 10px 18px;font-size:13px;line-height:1.75;opacity:.92}
+
+/* 弹层 */
+.scrim{position:fixed;inset:0;background:rgba(8,14,11,.45);z-index:20;opacity:0;transition:opacity .3s ease;touch-action:none}
+.scrim.on{opacity:1}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;max-width:600px;max-height:min(88vh,820px);margin:0 auto;background:var(--paper);border-radius:20px 20px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.2);display:flex;flex-direction:column;transform:translateY(105%);will-change:transform;outline:none}
+.sheet::after{content:"";position:absolute;left:0;right:0;top:100%;height:80px;background:var(--paper)}
+.sheet.open{transform:translateY(0);transition:transform .56s cubic-bezier(.17,1.22,.36,1)}
+.sheet.closing{transition:transform .26s cubic-bezier(.4,0,.9,.6)}
+.grab{flex:none;display:flex;justify-content:center;padding:9px 0 3px;cursor:grab;touch-action:none}
+.grab i{width:38px;height:5px;border-radius:3px;background:var(--rule)}
+.sh-x{position:absolute;top:12px;right:max(14px,env(safe-area-inset-right,0px));z-index:1;width:28px;height:28px;border:0;border-radius:50%;padding:0;background:var(--band);color:var(--faint);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s,color .15s}
+.sh-x svg{width:12px;height:12px}
+@media (hover:hover){.sh-x:hover{background:var(--band-2);color:var(--muted)}}
+#shK{padding-right:34px}
+.sh-body::-webkit-scrollbar{display:none}
+.sh-body{overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:8px max(20px,env(safe-area-inset-right,0px)) 16px max(20px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:12px}
+.sh-foot{border-top:1px solid var(--rule);padding:12px max(20px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sh-foot[hidden]{display:none}
+.sh-foot .btn{margin-left:auto;min-width:148px;justify-content:center;text-align:center}
+.sh-foot .btn.danger{box-shadow:none;background:color-mix(in srgb,var(--danger) 12%,transparent)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tag{font-size:12px;padding:3px 10px;display:inline-flex;align-items:center;gap:6px}
+.tag .lv{width:7px;height:7px}
+.sec h4{font-size:12px;font-weight:500;letter-spacing:.06em;color:var(--muted);margin:0 0 3px}
+.sec p{margin:0;font-size:14px;line-height:1.75;text-wrap:pretty}
+.sec p+p{margin-top:4px}
+.sec pre{font:12px/1.65 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--bg);border-radius:8px;padding:10px 12px;overflow-x:auto;margin:6px 0;white-space:pre}
+.sec.extra{background:color-mix(in srgb,var(--week) 14%,transparent);border-radius:10px;padding:10px 12px}
+.sec.extra h4{color:inherit;opacity:.75}
+#shK{font-size:12px;color:var(--muted)}
+.sheet h3{margin:0;font-size:19px;line-height:1.4;overflow-wrap:anywhere}
+.sheet .hrow{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px}
+.sheet .hrow h3{flex:0 1 auto;min-width:0}
+.sheet .hrow .tags{flex-wrap:nowrap}
+.sheet h3 .fig{color:var(--accent);margin-right:8px;font-size:24px}
+.sheet .m{font-size:13px;color:var(--muted)}
+.sheet label{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.sheet .when{position:relative;display:inline-flex;align-items:baseline;gap:8px;cursor:pointer;color:var(--ink);padding:2px 0;border-radius:6px;transition:color .15s}
+.when[hidden]{display:none}
+.when .fig{font-size:30px;font-weight:600;line-height:1;letter-spacing:.01em}
+.when .wd{font-family:var(--serif);font-size:14px;font-weight:600;color:var(--muted)}
+.when input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;cursor:pointer;-webkit-appearance:none;appearance:none}
+@media (hover:hover){.sheet .when:hover .fig{color:var(--accent)}}
+.sheet .acts{display:flex;gap:8px;margin-left:auto}
+.ask{border-top:1px solid var(--rule);padding-top:14px;margin-top:4px;gap:10px;display:flex;flex-direction:column}
+.ask .log{display:flex;flex-direction:column;gap:10px}
+.ask .log:empty{display:none}
+.ask .me{align-self:flex-end;max-width:85%;background:var(--band);border-radius:14px 14px 4px 14px;padding:7px 12px;font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.ask .ans p{margin:0;font-size:14px;line-height:1.75;text-wrap:pretty;overflow-wrap:anywhere}
+.ask .ans p+p{margin-top:4px}
+.ask .wait{font-size:14px;color:var(--faint)}
+.ask .wait::after{content:"";display:inline-block;width:1.2em;text-align:left;animation:aiDots 1.2s steps(4,end) infinite}
+@keyframes aiDots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+.ask .aierr{font-size:13px;color:var(--danger);margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips:empty,.chips[hidden]{display:none}
+.chip{border:1px solid var(--rule);background:none;color:var(--ink);border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer;transition:border-color .15s,color .15s}
+@media (hover:hover){.chip:hover{border-color:var(--accent);color:var(--accent)}}
+.aiin{display:flex;align-items:flex-end;gap:8px;background:var(--band);border-radius:16px;padding:5px 5px 5px 14px;transition:box-shadow .15s}
+.aiin:focus-within{box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent)}
+.aiin textarea{flex:1;min-width:0;border:0;background:none;resize:none;font:inherit;font-size:16px;line-height:1.5;color:var(--ink);padding:5px 0;max-height:132px;outline:none}
+.aiin textarea::placeholder{color:var(--faint)}
+.aiin button{width:34px;height:34px;flex:none;border-radius:50%;border:0;padding:0;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:opacity .15s,transform .1s}
+.aiin button:active{transform:scale(.92)}
+.aiin button:disabled{opacity:.3;cursor:default}
+.aiin button svg{width:15px;height:15px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:30;background:var(--ink);color:var(--paper);border-radius:10px;padding:11px 16px;display:flex;gap:18px;align-items:center;font-size:14px;max-width:calc(100% - 32px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.toast button{background:none;border:0;color:var(--week);font-weight:600;cursor:pointer;padding:0}
+
+@media (max-width:760px){
+  h1{font-size:25px}
+  .sheetcard{padding:18px}
+  .hero{grid-template-columns:1fr;gap:20px}
+  .big{font-size:84px}
+  .duo{grid-template-columns:1fr}
+  .phase{padding:14px 14px 4px}
+  .mod{grid-template-columns:1fr}
+  .mod-h{flex-direction:row;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr))}
+  .cell{width:auto}
+  .next .btn{flex:1 1 100%}
+  .ptime .fig{font-size:40px}
+}
+@media (max-width:480px){.row{grid-template-columns:30px minmax(0,1fr) auto 20px;gap:8px}.row .du{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* 登录 */
+.gate{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background-color:var(--bg);background-image:radial-gradient(var(--dot) 1px,transparent 1.2px);background-size:18px 18px}
+.gate[hidden]{display:none}
+.gate form{width:min(340px,100%);background:var(--paper);border-radius:14px;box-shadow:var(--shadow);padding:26px 24px 22px;display:flex;flex-direction:column;gap:12px}
+.gate h1{font-size:24px;margin:0 0 6px}
+.gate input{font:inherit;font-size:16px;color:var(--ink);background:var(--band);border:0;border-radius:9px;padding:12px 14px;width:100%}
+.gate .btn{width:100%}
+.gate .err{min-height:1.2em;margin:0;font-size:13px;color:var(--danger)}
+.ask .tool{font-size:12px;color:var(--accent);margin:2px 0 8px}
+.ask .tool::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-right:6px;vertical-align:1px}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="mast">
+    <div>
+      <div class="eyebrow">黑马程序员 · 新版 Javaweb</div>
+      <h1>200 节打卡表</h1>
+    </div>
+    <div class="r"><span class="fig" id="todayLbl"></span></div>
+  </header>
+  <div class="banner" id="banner" hidden></div>
+
+  <section class="sheetcard hero">
+    <div>
+      <div class="big" aria-label="已学节数"><span id="sDone">–</span><small>/ 200</small><span class="pct" id="sPct"></span></div>
+      <p class="verdict" id="verdict">正在算进度…</p>
+      <div class="facts" id="facts"></div>
+    </div>
+    <div class="map">
+      <h2><span>全部 200 节</span></h2>
+      <div class="mini" id="mini"></div>
+      <div class="phases" id="phaseStrip"></div>
+    </div>
+  </section>
+
+  <section class="duo">
+    <div class="next" id="nextCard">
+      <div class="k" id="nK">下次学</div>
+      <div class="ptime" id="pTime"></div>
+      <div class="plist" id="pList"></div>
+      <details class="prep" id="prep"><summary id="prepSum">这次的预习和动手</summary><div id="prepBody"></div></details>
+      <div class="go"><span id="nA"></span><button class="btn light" type="button" id="nBtn" disabled>看完了，打卡</button></div>
+    </div>
+    <div class="side">
+    <div class="weeks">
+      <h2><span>近 8 周每周节数</span><span class="goal">目标<button type="button" id="gMinus" aria-label="目标减一">−</button><span class="fig" id="gVal">10</span><button type="button" id="gPlus" aria-label="目标加一">+</button></span></h2>
+      <svg class="chart" id="chart" viewBox="0 0 320 120" aria-label="近 8 周每周节数"></svg>
+    </div>
+    <div class="quiz" id="quiz" hidden></div>
+    </div>
+  </section>
+
+  <div class="bar">
+    <div class="seg" role="group" aria-label="显示方式"><button type="button" id="vGrid" aria-pressed="true">格子</button><button type="button" id="vList" aria-pressed="false">列表</button></div>
+  </div>
+
+  <main id="board"></main>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT" tabindex="-1" hidden>
+  <div class="grab" id="shGrab" aria-hidden="true"><i></i></div>
+  <button class="sh-x" type="button" id="shX" aria-label="关闭"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>
+  <div class="sh-body" id="shBody">
+    <div class="k" id="shK"></div>
+    <div class="hrow"><h3 id="shT"></h3><div class="tags" id="shTags"></div></div>
+    <div id="shG"></div>
+  </div>
+  <div class="sh-foot">
+    <label class="when" id="shWhen"><span class="fig" id="shWhenD"></span><span class="wd" id="shWhenW"></span><input type="date" id="shDate" aria-label="学完日期"></label>
+    <div class="acts" id="shActs"></div>
+  </div>
+</div>
+<div class="gate" id="gate" hidden><form id="gateForm"><h1>200 节打卡表</h1><input type="password" id="gatePw" autocomplete="current-password" aria-label="密码" placeholder="密码"><p class="err" id="gateErr" role="alert"></p><button class="btn" type="submit" id="gateGo">进入</button></form></div>
+<div class="toast" id="toast" hidden><span id="toastMsg"></span><button type="button" id="toastUndo">撤销</button></div>
+
+<script>
+// 73–200 节学法数据：来自 study/research/ 的调研稿。lv：k 重点原速 / b 要会可提速 / l 了解倍速 / s 只看结论
+// 每节：[lv, 倍速(0=只看结论), 为什么, 怎么学, [面试题 id], 加餐]
+const GUIDE = {
+73:["l",1.5,"yml 语法 10 分钟就会。记三条：缩进只能用空格，冒号后面加空格，同目录下 properties 优先于 yml。","看完自己在 yml 里故意用 Tab 缩进、冒号后不加空格，看启动报什么错。",["c6","c7"]],
+74:["l",2,"讲前后端分离和「先定接口文档再开发」的流程，概念不难。","能说出开发流程的四步就够。",["c10"]],
+75:["k",1,"实习面试高频：什么是 RESTful、四种请求方法、幂等。","记住国内很多公司约定「只用 GET 和 POST」，听团队规范就行，面试时说得出来是加分项。",["c4","c3","c5"]],
+76:["b",1.5,"pom 依赖、yml、三层包结构、Result 类、实体类，以后每个项目都从这一步开始。","视频可以快，自己搭不能省：不看视频 30 分钟搭出工程，连搭两次，第二次不看笔记。Result 升级成泛型 Result<T>。",["c14"]],
+77:["k",1,"第一个完整接口：@GetMapping → Service → Mapper，模板就在这一节定型。","全程手敲，不用 AI 补全。",["c1","c13"]],
+78:["k",1,"Result 统一响应，外加「字段是 null」的坑：create_time 对不上 createTime。","关掉 map-underscore-to-camel-case 看一次字段变 null。",["c9","c12"]],
+79:["l",1.5,"用 Nginx 部署前端、反向代理 /api。记住「代理绕开了浏览器的跨域限制」这个原理就行。","Nginx 配置让 AI 写，你读懂。",["c11"]],
+80:["k",1,"三种接收参数的方式和 @DeleteMapping，是参数绑定的根基，32 分钟里最值的一节。","用 GET 调这个删除接口，看一次 405 报错。",["c2"]],
+81:["b",1.5,"@PostMapping + @RequestBody 接收 JSON，Service 层补 createTime、updateTime。","去掉 @RequestBody 再发 JSON，看对象字段全是 null；Content-Type 选 form 看 415。",["c2","c15"]],
+82:["l",1.5,"@PathVariable 和 /depts/{id}，概念 1 分钟就懂，剩下是重复操作。","",["c2"]],
+83:["s",0,"@PutMapping 和类上抽取 @RequestMapping(\"/depts\")。","看结论，然后自己写出来。",["c5"],"部门 5 个接口学完，花 1 小时做「故意报错」小练习：405、415、400、字段为 null，每种都亲手触发一次。"],
+84:["l",1.5,"会用 @Slf4j 和 log.info(\"x={}\", x)，不再用 System.out 就够了。","",[]],
+85:["l",1.5,"日志级别 TRACE < DEBUG < INFO < WARN < ERROR 必须懂。","logback-spring.xml 让 AI 写，你读懂即可。",[]],
+86:["k",1,"表设计是 AI 替代不了的判断。AI 项目里的「会话-消息」就是一对多。","",["d9"]],
+87:["k",1,"中间表是面试和笔试的基础题，顺带弄懂为什么企业不用物理外键。","",["d9"]],
+88:["b",1.5,"跟着把 ER 关系画一遍。","建表 DDL 可以让 AI 生成。",["d9"]],
+89:["l",1.5,"笛卡尔积的概念听懂即可。","",[]],
+90:["k",1,"笔试 SQL 题常客，「LEFT JOIN 和 INNER JOIN 的区别」必考。","自己试一次：LEFT JOIN 后在 WHERE 里写右表条件，看它怎么退化成内连接。",["d7"]],
+91:["k",1,"标量、列、行、表子查询四种都要能手写。","",["d8"]],
+92:["k",1,"多表查询案例。","先暂停视频自己写，写完再看答案。",["d7","d8"]],
+93:["s",0,"搭工程、建实体，和前面重复，AI 能生成。","",[]],
+94:["k",1,"LIMIT (page-1)*size, size 公式和 count 查询，面试会追问深分页。","",["d10","d11"]],
+95:["b",1.5,"手写一次 PageResult 版本，体会为什么要用插件。","",["d10"]],
+96:["b",1.5,"用法简单，要懂原理（ThreadLocal + 拦截器）和坑。","",["d10"]],
+97:["k",1,"<where> + <if> 动态 SQL 是 MyBatis 核心考点。","",["d6"]],
+98:["l",1.5,"参数封装成 DTO，属于工程习惯。","",[]],
+99:["l",1.5,"普通 insert，记住 useGeneratedKeys 主键回填。","",["d12"]],
+100:["k",1,"<foreach> 批量插入加主键回填，面试问「批量插入怎么优化」。","",["d12"]],
+101:["k",1,"ACID，以及 MySQL 默认隔离级别是可重复读（RR）。","",["d5"]],
+102:["k",1,"@Transactional 的作用范围和默认回滚规则。","",["d2","d1"]],
+103:["k",1,"rollbackFor 和传播行为（REQUIRED、REQUIRES_NEW）是 2026 年面经最高频的 Spring 题之一。","这节 39 分钟，看两遍。",["d1","d3","d4"],"把 @Transactional 失效的 8 种情况整理成一张表，背下来。"],
+104:["l",1.5,"multipart 表单、MultipartFile 的概念。","",["d16"]],
+105:["l",1.5,"UUID 重命名、大小限制配置要知道，生产不会存本地。","",[]],
+106:["s",0,"控制台点点点的操作。要知道 AccessKey 放环境变量，不能写死在代码里。","",[]],
+107:["s",0,"只是 SDK 示例代码，AI 写得比课程快。","",[]],
+108:["l",2,"知道「后端中转上传」是教学简化写法，生产推荐前端直传（STS 临时凭证）。","",["d16"]],
+109:["l",1.5,"@Value 和 @ConfigurationProperties 的区别偶尔会问，以后统一用后者。","",["c8"]],
+110:["l",1.5,"批量删除：<foreach> + IN。","",[]],
+111:["l",1.5,"删员工要同时删工作经历，这里要加事务，正好复习 103 节。","",[]],
+112:["k",1,"resultMap + <collection> 一对多映射是 MyBatis 面试点（association、collection、N+1）。","",["d13"]],
+113:["l",1.5,"套路和新增一样：先删经历再批量插入。","",[]],
+114:["b",1.5,"<set> + <if> 动态 update，和 97 节是同一个知识点。","",["d6"]],
+115:["k",1,"@RestControllerAdvice 是项目标配。","课后自己补：自定义业务异常、DuplicateKeyException 处理。",["d15"]],
+116:["l",2,"ECharts 前端交给 AI，只看后端返回的数据结构。","",[]],
+117:["b",1.5,"自己手写 CASE WHEN + GROUP BY，这是笔试统计题的原型。","",[]],
+118:["l",2,"和 117 节同一套路。","",[]],
+119:["k",1,"只看需求部分。","看完需求关掉视频自己做，把 AI 当代码审查用，这是检验前面学得怎么样的唯一办法。",[]],
+120:["l",1.5,"按用户名和密码查一次库。课程存的是明文密码，真实项目要用 BCrypt。","BCrypt 改造让 AI 补。",[]],
+121:["k",1,"后面所有内容都建立在这个概念上，而且很短。","",["a1"]],
+122:["l",1.5,"知道 Cookie 存在浏览器、会自动携带、不能跨域就够了。","自己补 HttpOnly、Secure、SameSite 三个属性，面试会追问 XSS 和 CSRF。",["a1","a5"]],
+123:["l",1.5,"原理要懂。重点记「集群下 Session 不共享」，这是引出 token 方案的面试题眼。","",["a1"]],
+124:["k",1,"Cookie、Session、Token 三者对比，面试经典题。","",["a1"]],
+125:["k",1,"JWT 三段结构必须会。课程的 jjwt 写法已过时，手敲时改用 0.12+ 写法。","新版写法：\nSecretKey key = Keys.hmacShaKeyFor(secretBytes); // ≥32 字节，从配置读\nString jwt = Jwts.builder().subject(id).expiration(exp).signWith(key).compact();\nClaims c = Jwts.parser().verifyWith(key).build().parseSignedClaims(jwt).getPayload();\n课程里 \"itheima\" 这种短密钥在新版会直接报错。",["a2"]],
+126:["k",1,"登录接口返回 JWT 是简历项目的标配。","手敲。",["a3","a4"]],
+127:["l",1.5,"国内项目更常用拦截器做 token 校验，但 Spring Security 本质是一条 Filter 链，概念不能丢。","",["a6"]],
+128:["l",2,"逻辑和 131 节几乎一样，看懂即可，不用手敲。","",[]],
+129:["s",0,"记三点：放行用 chain.doFilter；拦截路径的写法；多个 Filter 的执行顺序。","",["a7"]],
+130:["k",1,"实际项目里做登录校验的主流写法。","",["a6"]],
+131:["k",1,"简历项目的核心代码，要亲手写一遍并能讲清楚。","手敲：preHandle 取 token → 解析 → 存 ThreadLocal，失败返回 401；afterCompletion 里 remove。",["a8"]],
+132:["k",1,"/** 和 /* 的区别、excludePathPatterns，以及 Filter 和拦截器的执行顺序。","同时注册一个 Filter 和一个拦截器，每个方法打日志，自己画出调用顺序。",["a7","a6"]],
+133:["k",1,"AOP 是 Spring 两大核心之一，面试必问。","",["a9","a10"]],
+134:["k",1,"连接点、切入点、通知、切面、目标对象、代理，面试会让你逐个解释。","",["a9"]],
+135:["k",1,"五种通知都要会。@Around 要手写，必须调用 proceed() 并返回结果。","",["a12"]],
+136:["s",0,"结论：多个切面按 @Order 排，数字小的先进后出，像洋葱一样。面试很少问。","",[]],
+137:["l",1.5,"execution(...) 让 AI 写，你看得懂就行；@annotation(...) 配合自定义注解必须会。","",[]],
+138:["l",1.5,"知道能从它拿到方法名、参数和目标对象就行。","",[]],
+139:["k",1,"自定义注解 + 环绕通知记录日志，简历高频亮点，面试会顺着问 AOP 原理。","手敲。再做一次自调用失效实验：同类里 a() 调带 @Log 的 b()，看日志不生效。",["a11","a10"]],
+140:["k",1,"ThreadLocal 是面试极高频题，课程只讲了用法。","注释掉 remove()、把 Tomcat 线程数调成 1，亲手看一次用户 ID 串号。",["a13","a14","a15"],"补原理约 3 小时：ThreadLocal 源码（ThreadLocalMap、弱引用 key）1 小时；手写 JDK 动态代理和 CGLIB 小 demo 2 小时，打印 empService.getClass() 看 $$SpringCGLIB$$。"],
+141:["l",1.5,"记住「命令行参数 > Java 系统属性 > properties > yml > yaml」就够。","",["e15"]],
+142:["k",1,"作用域、单例线程安全、@Bean 注册第三方对象都是实习面试常客，也是自动配置的前置。","",["e7","e12"],"补 Bean 生命周期 1 小时、循环依赖和三级缓存 1 小时、BeanFactory 和 ApplicationContext 的区别 0.5 小时。课程没讲，面试必问。"],
+143:["l",2,"本质就是 Maven 依赖传递，一句话能讲清。Spring Boot 4 改了一些 starter 名字，原理没变。","",["e6"]],
+144:["k",1,"@ComponentScan 和 @Import 是读懂自动配置源码的地基。","",["e1","e13"]],
+145:["k",1,"面试超高频「讲讲自动装配原理」就靠这节。","跟着在 IDEA 里点一遍源码。",["e2","e3"],"补 SpringApplication.run 的启动流程，0.5 小时。"],
+146:["k",1,"「自己写的 Bean 和自动配置的谁生效」全靠 @ConditionalOnMissingBean 回答。","",["e4"]],
+147:["k",1,"把 144–146 串成能写进简历的东西。Spring AI 的接入方式就是这一套。","必须手敲。",["e5"]],
+148:["l",1.5,"知道为什么拆、怎么拆就行。","用 AI 生成骨架后自己读懂。",["e16"]],
+149:["b",1.25,"<parent> + dependencyManagement 统一版本是企业项目标配，也是面试题。","",["e17"]],
+150:["l",2,"<modules> 一键构建，容易和继承混，记住区别即可。","",["e17"]],
+151:["s",0,"公司私服早有人搭好，实习生只需要拿到 settings.xml。记住 mirror、servers、distributionManagement 三个词。","",[]],
+152:["s",0,"复习性质，用自己画的知识图代替。","",[],"后端学完补三件事：Maven 依赖范围和 mvn dependency:tree 0.5 小时；Spring Boot 2 → 3 → 4 的区别 0.5 小时；MyBatis-Plus 1–2 天。然后前端压到一周左右学完。"],
+153:["l",1.5,"装好 Node 和 npm，能用 npm create vue@latest 建项目就够。现在是 Vite 8，命令基本没变。","",[]],
+154:["l",1.5,"记住目录结构：main.js、App.vue、router/、views/、api/，以后读 AI 生成的代码全靠它。","",[]],
+155:["l",2,"只需认得 <script setup>、ref、reactive、onMounted。","",[]],
+156:["l",2,"知道怎么安装、全局注册、去官网复制组件示例。","",[]],
+157:["s",0,"el-table、el-pagination 用到时查文档。只记一点：分页参数要和后端 PageResult 对上。","",[]],
+158:["s",0,"纯组件用法。","",[]],
+159:["s",0,"组件练习。如果用 axios 请求数据，2 倍速看那几分钟。","",[]],
+160:["l",1.5,"后面的联调要用这个工程。","必须把工程跑起来、连上你的后端。",[]],
+161:["l",2,"记住「路由 = 路径 → 组件」、router-view、history 模式，这是理解 181 节 try_files 的前提。","",[]],
+162:["l",2,"后台布局（侧栏 + 内容区）的写法，看懂结构就行。","",[]],
+163:["k",1,"前端第一次调你写的后端：axios 封装、vite 开发代理解决跨域、统一响应的处理，都是前后端交界的核心。","",["f1","f2","f3"]],
+164:["b",1.5,"把请求抽成 api/dept.js 加统一响应拦截，和后端分层一一对应。","",[]],
+165:["l",2,"表单校验 rules 看个概念。后端仍然要校验，前端校验能被绕过，面试会提。","",[]],
+166:["l",2,"看「回显：先 GET 查详情再填表」和「确认后再 DELETE」两个套路。","",[]],
+167:["s",0,"纯表单布局。","",[]],
+168:["l",2,"知道 watch 是「监听值变化」就够。","",[]],
+169:["s",0,"组件用法。","",[]],
+170:["l",2,"看条件分页的参数怎么拼成 GET 参数，对应后端的 @RequestParam。","",[]],
+171:["s",0,"纯布局。如果讲头像上传：el-upload 不走 axios 拦截器，token 要手动加。","",[]],
+172:["s",0,"动态增删表单行，纯前端技巧。","",[]],
+173:["s",0,"同上。","",[]],
+174:["l",2,"看嵌套 JSON 怎么对应后端的 @RequestBody 和事务。","",[]],
+175:["s",0,"套路和 166 节一样。","",[]],
+176:["l",2,"只看 ids 怎么传，对应后端 @RequestParam List<Integer> ids。","",[]],
+177:["k",1,"前后端分离登录全链路的起点：提交账号 → 后端签 JWT → 前端存起来。","",["f4","f5"]],
+178:["k",1,"axios 请求拦截器给每个请求自动带 token，面试必讲。","",["f4","f5"]],
+179:["k",1,"后端返回 401 后前端怎么处理，顺带搞清 401 和 403、HTTP 状态码和业务 code 的区别。","",["f6"]],
+180:["l",1.5,"JWT 无状态，退出只是前端删 token，会引出「JWT 怎么作废」这道题。","",["a3"]],
+181:["k",1,"npm run build 产出 dist，nginx 托管 + /api 反代 + history 模式配 try_files，也是 AI 应用上线的必经步骤。","",["f7","f8"],"学完这里，Javaweb 前 181 节就结束了。接下来先学 Redis 和黑马点评，182–200 节留到 2 月做 AI 项目部署时再学，边部署边用。"],
+182:["s",0,"你已经有 VPS；Mac 是 ARM 芯片，课上 x86 虚拟机 + CentOS 的装法照搬不了，CentOS 7 也已停更。","",[]],
+183:["l",1.5,"记住 /etc 放配置、/var/log 放日志。","",[]],
+184:["k",1,"ls、cd、mkdir、rm -rf、cat 是地基，ls -l 的权限位要能读懂。已经熟的话 1.5 倍速。","",["g1","g6"]],
+185:["l",1.5,"tar -zcvf 和 tar -zxvf -C 必须背。","",[]],
+186:["k",1,"vim、grep、find、tail -f 是面试最常问的 Linux 内容（查日志）。","",["g1","g3"]],
+187:["l",2,"现在用 apt 装 JDK 或直接用 Docker 镜像，懂 PATH 和 JAVA_HOME 就行。","",[]],
+188:["l",2,"装 MySQL 会被 Docker 替代。防火墙概念要懂：Ubuntu 用 ufw，云服务器还有一层安全组。","",[]],
+189:["l",2,"编译安装已过时，apt install nginx 就行。","",["g12"]],
+190:["k",1,"nginx 托管前端 + proxy_pass 反代 + nohup java -jar，就是「项目怎么部署的」标准答案原型。","在你的 VPS 上真做一遍，先做快照，用 ss -nltp 看清已占端口。",["g7","g2","g4"],"补线上 CPU 100% 排查：top → top -Hp → printf %x → jstack，0.5 小时。"],
+191:["k",1,"一行命令起一个 MySQL。课上的镜像加速器地址大概率已失效，VPS 在境外不需要。","",["g8","g13"]],
+192:["k",1,"docker run 的每个参数都要能解释。","",["g8"]],
+193:["k",1,"常用命令要背：run、ps、logs、exec、build。","",["g8"]],
+194:["k",1,"「容器删了数据会不会丢」是经典题。","Docker 起 MySQL 加命名卷，删容器重建后验证数据还在。",["g9"]],
+195:["k",1,"本地目录挂载，适合配置文件。","",["g9"]],
+196:["k",1,"要能给 jar 写 Dockerfile。","课后补多阶段构建：maven 镜像打包 → eclipse-temurin:17-jre 运行。",["g10","g11"]],
+197:["k",1,"自定义网络用容器名互访，是 Compose 的原理。","后端数据库地址写 jdbc:mysql://mysql:3306，不写 IP。",["g11b"]],
+198:["k",1,"服务端和前端部署。","在 VPS 上真做一遍。",["g7"]],
+199:["k",1,"做 AI 项目天天用。命令是 docker compose（不加横杠），version 字段已废弃。","一个 compose.yaml 包含 nginx、后端、MySQL，一键拉起。",["g7"]],
+200:["s",0,"完结，没有知识点。","",[]]
+};
+
+// 面试题库：[题目, 答法, 是否高频]
+const QS = {
+c1:["@RestController 和 @Controller 有什么区别？","@RestController = @Controller + @ResponseBody，返回值直接转成 JSON 写进响应体，不走视图解析。前后端分离项目基本都用它。",1],
+c2:["@RequestParam、@PathVariable、@RequestBody 的区别？","@RequestParam 取 ?id=1 这种查询参数，可设 required 和 defaultValue；@PathVariable 取 /depts/{id} 里的占位符；@RequestBody 把请求体 JSON 转成对象，一个方法只能有一个。",1],
+c3:["GET 和 POST 的区别？","语义上 GET 查询、安全且幂等，POST 提交、不幂等。GET 参数在 URL，POST 在请求体。GET 能被缓存。POST 并不更安全，真正的安全靠 HTTPS。",1],
+c4:["什么是 RESTful？你的项目怎么设计的？","URL 用名词定位资源，HTTP 方法表达动作：GET 查、POST 增、PUT 改、DELETE 删，例如 GET /depts、GET /depts/1。它是风格不是标准，很多公司约定只用 GET/POST，按团队规范来。",1],
+c5:["PUT、POST、PATCH 的区别？什么是幂等？","幂等是同一请求做多次和做一次结果一样。GET、PUT、DELETE 幂等，POST 不是。PUT 整体替换，PATCH 部分更新，POST 新建。让 POST 幂等：唯一索引、防重 token、幂等键。",0],
+c6:["properties 和 yml 有什么区别？优先级呢？","yml 用缩进表示层级、冒号后要空格、不能用 Tab。同目录 properties 优先于 yml。外部优先级：命令行参数 > Java 系统属性 > 环境变量 > jar 外配置 > jar 内配置。",1],
+c7:["多环境配置怎么做？","建 application-dev/test/prod.yml，用 spring.profiles.active 激活，部署时用 --spring.profiles.active=prod 切换。密码和密钥放环境变量，不提交到仓库。",0],
+c8:["@Value 和 @ConfigurationProperties 的区别？","@Value 一次注入一个值；@ConfigurationProperties 按前缀把一组配置绑定到对象，支持 access-key 对应 accessKey 这种松散绑定和校验，适合成组配置。",0],
+c9:["为什么要统一响应结果？","前端只用一种解析逻辑：code 判断成败、msg 提示、data 放数据，也方便统一异常处理。国内常见 HTTP 一律 200 加业务 code；国际标准是 ProblemDetail，Spring 6 起原生支持。",1],
+c10:["前后端分离的开发流程？接口文档怎么管？","需求分析 → 定接口文档 → 前后端并行开发（前端用 Mock）→ 各自测试 → 联调 → 提测。文档用 SpringDoc/Knife4j 从代码生成，或在 Apifox 里维护。",1],
+c11:["什么是跨域？怎么解决？","同源策略要求协议、域名、端口都相同，否则浏览器拦截 JS 读响应（请求其实已发出）。解法：后端配 CORS；开发时用 Vite 代理；上线后 Nginx 反向代理让前后端同源。",1],
+c12:["create_time 和 createTime 怎么映射？","开 map-underscore-to-camel-case: true；或 SQL 起别名；或用 resultMap 手动映射。不处理字段就是 null。",0],
+c13:["Controller 是单例吗？线程安全吗？","默认单例。只要不放可变成员变量就线程安全，请求数据放局部变量或 ThreadLocal。",0],
+c14:["Spring Boot 3 比 2 有什么变化？4 呢？","Boot 3 最低 JDK 17，javax.* 改成 jakarta.*。Boot 4（2025-11）基于 Spring 7，starter 模块化拆分，Jackson 升到 3，最低仍是 JDK 17。",0],
+c15:["createTime 谁来设置？为什么不让前端传？","Service 层设置 LocalDateTime.now()，或用 MyBatis-Plus 自动填充、数据库默认值。客户端时间不可信，审计字段必须服务端控制。",0],
+d1:["@Transactional 什么情况下会失效？","本质两类：调用没经过代理，或异常没传到代理。具体：非 public 方法、同类 this 自调用、异常被 catch 吞掉、受检异常没配 rollbackFor、传播行为配错、MyISAM 引擎、对象是自己 new 的、在新线程里执行。",1],
+d2:["事务默认对什么异常回滚？受检异常怎么也回滚？","默认只回滚 RuntimeException 和 Error。写 @Transactional(rollbackFor = Exception.class)。",1],
+d3:["事务传播行为？REQUIRED 和 REQUIRES_NEW 的区别？","共 7 种，默认 REQUIRED：有事务就加入，没有就新建。REQUIRES_NEW 总是新建并挂起外层，各自提交回滚。典型用法：主业务失败了操作日志也要留下。",1],
+d4:["NESTED 和 REQUIRES_NEW 的区别？","NESTED 是外层事务里的保存点，内层回滚只回到保存点，外层回滚内层一起回滚；REQUIRES_NEW 是完全独立的事务。",0],
+d5:["ACID 和四种隔离级别？MySQL 默认哪个？","原子性、一致性、隔离性、持久性。隔离级别：读未提交、读已提交、可重复读、串行化，依次解决脏读、不可重复读、幻读。InnoDB 默认可重复读（RR），靠 MVCC 加间隙锁。",1],
+d6:["MyBatis 里 #{} 和 ${} 的区别？","#{} 是预编译占位符 ?，防 SQL 注入；${} 是字符串直接拼接，只在动态表名、列名、ORDER BY 这类场景用，且必须白名单校验。",1],
+d7:["INNER JOIN 和 LEFT JOIN 的区别？","内连接只要两边都匹配的行；左连接保留左表全部行，右表没匹配填 NULL。坑：LEFT JOIN 后在 WHERE 写右表条件会退化成内连接，应写在 ON 里。",1],
+d8:["子查询和 JOIN 怎么选？","能写成 JOIN 的一般优先 JOIN；「是否存在」用 EXISTS；NOT IN 遇到子查询结果有 NULL 会出错。",0],
+d9:["一对多、多对多怎么设计？为什么很多公司不用物理外键？","一对多在「多」的一方加关联字段；多对多建中间表。不用物理外键：影响插入性能、有锁开销、分库分表用不了，改由业务代码保证（逻辑外键）。",1],
+d10:["MyBatis 怎么分页？PageHelper 的原理？","startPage 把页码存进 ThreadLocal，MyBatis 拦截器拦到下一条查询，自动生成 count SQL 并加 LIMIT，执行完清理。坑：startPage 后面必须紧跟要分页的那条查询。",1],
+d11:["深分页为什么慢？怎么优化？","LIMIT 1000000,10 要先扫前 100 万行再丢掉。优化：先在索引上查 id 再关联回原表、用 WHERE id > 上一页最后 id、覆盖索引，业务上限制最大页码。",0],
+d12:["批量插入怎么做？foreach 有什么问题？","foreach 拼成一条多值 INSERT，数据大时 SQL 过长，要分批每批几百条；或用 BATCH 模式加 rewriteBatchedStatements=true。主键回填用 useGeneratedKeys。",0],
+d13:["resultType 和 resultMap 的区别？","resultType 按名字自动映射；resultMap 手动指定，能处理嵌套：association 一对一，collection 一对多。嵌套查询容易 N+1，用 JOIN 加嵌套结果映射避免。",0],
+d15:["全局异常处理怎么做？","@RestControllerAdvice + @ExceptionHandler 统一捕获返回 Result。分三层：自定义业务异常给明确提示；DuplicateKeyException 这类转友好提示；兜底 Exception 打 ERROR 日志返回「系统繁忙」。",1],
+d16:["文件上传怎么做？为什么不存本地？","本地存储没法多实例共享，也不好备份，所以用对象存储。生产推荐后端只发临时凭证，前端直传 OSS，避免 AccessKey 泄露。",0],
+a1:["Cookie、Session、Token 有什么区别？","Cookie 存在浏览器、自动携带、不能跨域。Session 数据在服务端，浏览器只存 JSESSIONID，集群下不共享。Token（如 JWT）由服务端签发放在请求头，无状态、跨端友好，但很难主动失效。",1],
+a2:["JWT 由哪几部分组成？能被篡改吗？能放密码吗？","Header.Payload.Signature 三段 Base64Url 编码。签名是用密钥对前两段计算的，改了内容签名对不上。Payload 只是编码没加密，谁都能看，不能放密码。",1],
+a3:["JWT 怎么退出登录、让旧 token 失效？","JWT 本身做不到。方案：缩短有效期配 refresh token；登出时写 Redis 黑名单；或给用户记 tokenVersion，改密码时加 1。代价是每次要查 Redis。",1],
+a4:["token 过期时用户正在操作怎么办？","双 token：access 短（15 分钟到 2 小时），refresh 长（7 天）存 Redis。access 过期返回 401，前端用 refresh 换新的再重放原请求。",0],
+a5:["token 存前端哪里？有什么风险？","localStorage 能被 JS 读，有 XSS 就会被盗；HttpOnly Cookie 防 XSS 但有 CSRF 风险，要配 SameSite。常见折中：access 放内存或请求头，refresh 放 HttpOnly Cookie。",0],
+a6:["过滤器和拦截器有什么区别？","Filter 是 Servlet 规范、Tomcat 调用，拦所有请求；拦截器是 Spring MVC 的、只拦进 Controller 的请求，能拿到 Controller 方法上的注解。Filter 在外层。Filter 里抛的异常不会被全局异常处理捕获。",1],
+a7:["过滤器和拦截器都有时执行顺序是怎样的？","Filter 前置 → DispatcherServlet → 各拦截器 preHandle（按注册顺序）→ Controller → postHandle（倒序）→ afterCompletion（倒序）→ Filter 后置。",0],
+a8:["你项目里的登录校验是怎么做的？","登录成功签发 JWT。拦截器 preHandle 从请求头取 token 验签和判过期，失败返回 401；成功把用户 ID 存 ThreadLocal；afterCompletion 里 remove。登录接口用 excludePathPatterns 放行。",1],
+a9:["什么是 AOP？核心概念有哪些？你用 AOP 做过什么？","把日志、权限、事务这类横切逻辑从业务代码里抽出来。概念：连接点、切入点、通知、切面、目标对象、代理。用过：自定义 @Log 注解加 @Around 记录操作日志。",1],
+a10:["AOP 底层原理？JDK 动态代理和 CGLIB 的区别？","动态代理：Bean 初始化后由 BeanPostProcessor 生成代理放进容器。JDK 代理基于接口；CGLIB 生成子类，不需要接口，但 final 类和方法不行。Spring Boot 2.0 起默认统一用 CGLIB。",1],
+a11:["同类里 A 调带注解的 B，为什么 AOP 不生效？","增强在代理对象上，this.b() 调的是原始对象，绕过了代理。解决：把 B 拆到另一个 Bean；注入自身代理（加 @Lazy）；或开 exposeProxy 后用 AopContext.currentProxy()。",1],
+a12:["五种通知类型？@Around 要注意什么？","@Before、@After（相当于 finally）、@AfterReturning、@AfterThrowing、@Around。@Around 必须调 proceed() 并 return 返回值，否则目标方法不执行或返回 null。",0],
+a13:["ThreadLocal 是什么？原理是什么？","每个线程一份独立副本，用来在线程内跨方法传当前用户等上下文。每个 Thread 持有一个 ThreadLocalMap，key 是 ThreadLocal（弱引用），value 是值（强引用）。",1],
+a14:["ThreadLocal 为什么会内存泄漏？","key 被回收变成 null，value 还被线程强引用着，线程池线程不结束就回收不掉。用完在 finally 里 remove()。Web 里更现实的危害是串号：下一个请求读到上一个用户的 ID。",1],
+a15:["线程池里怎么拿到父线程的 ThreadLocal？","InheritableThreadLocal 只在创建线程时复制，线程池复用会失效。用阿里的 TransmittableThreadLocal 或 Spring 的 TaskDecorator，最稳是把 userId 当参数传。",0],
+e1:["@SpringBootApplication 由哪些注解组成？","@SpringBootConfiguration（本质是 @Configuration）、@EnableAutoConfiguration（开启自动配置）、@ComponentScan（扫描启动类所在包及子包，所以包外的 Bean 扫不到）。",1],
+e2:["说说 Spring Boot 自动配置原理。","@EnableAutoConfiguration 通过 @Import 导入 AutoConfigurationImportSelector，它读所有 jar 里 META-INF/spring/...AutoConfiguration.imports 列出的配置类，去重去 exclude，再经 @ConditionalOnClass 等条件过滤，满足的才生效，里面的 @Bean 注册进容器。",1],
+e3:["spring.factories 和 AutoConfiguration.imports 的区别？","2.7 引入 imports，3.0 起自动配置只认 imports。spring.factories 是所有扩展点混在一起；imports 按用途拆分、一行一个类，更清晰、启动更快。",0],
+e4:["常用 @Conditional 有哪些？我自己定义了同类型 Bean，自动配置还生效吗？","@ConditionalOnClass、OnBean、OnMissingBean、OnProperty。自动配置的 Bean 大多标了 @ConditionalOnMissingBean，且在用户配置之后处理，所以用户定义的优先，自动配置会退让。",1],
+e5:["怎么自定义一个 starter？","autoconfigure 模块写 @AutoConfiguration 配置类 + @ConfigurationProperties 属性类 + 条件注解，并在 AutoConfiguration.imports 里登记；starter 模块是空壳只负责引依赖。命名用 xxx-spring-boot-starter。",0],
+e6:["起步依赖的原理？","就是 Maven 依赖传递：一个 starter 把一组版本兼容的依赖打包好，版本由 spring-boot-dependencies 统一管理，所以不用写版本号。",0],
+e7:["Bean 的作用域有哪些？单例 Bean 线程安全吗？","singleton（默认）、prototype，Web 下还有 request、session。单例不保证线程安全，有可变成员变量就有问题；常规 Controller/Service 无状态所以没事。",1],
+e8:["说一下 Bean 的生命周期。（课程没讲）","实例化 → 属性填充 → Aware 回调 → BeanPostProcessor 前置 → 初始化（@PostConstruct 等）→ BeanPostProcessor 后置（AOP 代理在这里生成）→ 使用 → 销毁（@PreDestroy 等）。",1],
+e9:["什么是循环依赖？Spring 怎么解决？（课程没讲）","A 依赖 B、B 又依赖 A。单例 + 字段注入时用三级缓存解决：一级放完整 Bean，二级放提前暴露的半成品，三级放能生成早期引用的工厂。构造器注入解决不了。Spring Boot 2.6 起默认禁止循环依赖。",1],
+e12:["@Autowired 和 @Resource 的区别？","@Autowired 是 Spring 的，按类型注入；@Resource 是 Jakarta 的，默认按名称。多个同类型时用 @Primary 或 @Qualifier。推荐构造器注入。",1],
+e13:["@Configuration 和 @Component 里写 @Bean 有什么区别？","@Configuration 会被 CGLIB 代理，类内方法互相调用拿到的是同一个单例；@Component 里调用就是普通方法调用，会 new 出新对象。",0],
+e15:["Spring Boot 配置的优先级？","命令行参数 > Java 系统属性 > 环境变量 > jar 外配置文件 > jar 内配置文件；同位置 properties 优先于 yml；application-prod.yml 优先于通用文件。",0],
+e16:["Maven 依赖冲突怎么排查和解决？","默认规则：路径最短优先，一样长则先声明优先。用 mvn dependency:tree 排查，用 <exclusions> 排除或在 dependencyManagement 锁版本。典型症状是 NoSuchMethodError。",0],
+e17:["dependencyManagement 和 dependencies 的区别？继承和聚合呢？","dependencies 是真引入；dependencyManagement 只声明版本。继承（<parent>）解决配置复用和版本统一；聚合（<modules>）解决一次构建所有模块。",0],
+f1:["什么是跨域？后端怎么解决？","协议、域名、端口不同就跨域，浏览器拦下 JS 读响应。解法：后端返回 CORS 头（addCorsMappings、@CrossOrigin）；nginx 反代让前后端同域；开发期用 vite 代理。",1],
+f2:["Postman 正常、浏览器却报跨域，为什么？","跨域是浏览器的安全策略，Postman 不受限制。浏览器里请求其实已经到了服务器，只是响应缺少 Access-Control-Allow-Origin 被浏览器拦下。",0],
+f3:["配了 CORS 还报跨域，可能是什么原因？","登录拦截器把 OPTIONS 预检拦了返回 401；allowedOrigins(\"*\") 和 allowCredentials(true) 同时用；自定义 token 头没写进 allowedHeaders；nginx 和后端各加了一遍响应头。",0],
+f4:["讲一下你项目里前后端分离的登录流程。","登录成功签发 JWT；前端保存，axios 请求拦截器每次在 header 带上 token；后端拦截器校验，登录接口和 OPTIONS 放行，失败返回 401；前端响应拦截器收到 401 清 token 跳登录页。",1],
+f5:["前端 token 存在哪？有什么安全问题？","localStorage 简单但能被 XSS 窃取；HttpOnly Cookie 防 XSS 但要防 CSRF（SameSite）。常见做法：access 放内存或 localStorage，refresh 放 HttpOnly Cookie。",0],
+f6:["401 和 403 有什么区别？","401 未认证（没登录或 token 无效），403 已认证但没权限。认证失败推荐返回真实 HTTP 状态码；业务错误返回 200 加业务 code。全项目统一就行。",1],
+f7:["前后端分离项目怎么用 nginx 部署？刷新 404 怎么办？","dist 放 nginx root，location /api/ 用 proxy_pass 转发后端。history 模式刷新子路径会 404，配 try_files $uri $uri/ /index.html。",1],
+f8:["AI 流式输出用 SSE 还是 WebSocket？过 nginx 后不流式了怎么办？","大模型是服务端单向推送，SSE 足够、自带重连；WebSocket 适合双向实时。过 nginx 变成一块块是代理缓冲，设 proxy_buffering off。",0],
+g1:["你平时用哪些 Linux 命令？","查日志：tail -f、grep -C，大文件用 less。管服务：ps -ef | grep java、ss -nltp 查端口、kill -15。看资源：top、free -h、df -h。",1],
+g2:["kill -9 和 kill -15 的区别？","15 是 SIGTERM，进程能先清理再退出，Spring Boot 借此优雅停机；9 是 SIGKILL 强制杀，可能丢数据，15 杀不掉才用。",1],
+g3:["线上日志很大，怎么快速找报错？","grep -n \"ERROR\" app.log | tail 或 grep -C 20 看上下文；less 打开按 G 跳末尾、? 向上搜；实时盯用 tail -f app.log | grep ERROR。",1],
+g4:["端口被占怎么办？线上 CPU 100% 怎么查？","端口：ss -nltp | grep 8080 或 lsof -i:8080 找 PID 再决定。CPU：top 找进程 → top -Hp 找线程 → printf %x 转十六进制 → jstack 看栈定位。",1],
+g6:["chmod 755 是什么意思？","rwx 对应 4/2/1，三位依次是属主、属组、其他人。755 = 属主读写执行、其他人读和执行；644 是普通文件常用权限。",1],
+g7:["你的项目是怎么部署的？","前端静态文件交给 Nginx；后端打 jar 写 Dockerfile 做成镜像；MySQL、Redis 用官方镜像、数据挂卷；放同一个自定义网络，用 Compose 一键启动；Nginx 用 location /api + proxy_pass 反代后端。",1],
+g8:["镜像和容器的区别？","镜像是只读的分层模板，容器是它跑起来的实例，多一层可写层。",1],
+g9:["容器删了数据会丢吗？volume 和 bind mount 的区别？","写在容器可写层的会丢。持久化用数据卷（Docker 管理，适合数据库）或本地目录挂载（映射宿主机目录，适合配置文件）。",1],
+g10:["CMD 和 ENTRYPOINT 的区别？COPY 和 ADD 呢？","CMD 是默认命令，docker run 后的参数会覆盖它；ENTRYPOINT 是固定入口，参数追加在后面。COPY 只复制；ADD 还会自动解压和下载，一般用 COPY。",0],
+g11:["怎么让 Java 镜像更小？","多阶段构建（第一阶段编译，第二阶段只用 JRE 并 COPY --from 拿 jar）；选 slim 基础镜像；用 .dockerignore；不常变的层放前面利用缓存。",0],
+g11b:["Docker 网络模式？容器之间怎么通信？","bridge（默认）、host、none、container。默认 bridge 只能用 IP 互访；自定义 bridge 自带 DNS，用容器名访问，Compose 里就是用服务名互访。",0],
+g12:["正向代理和反向代理的区别？Nginx 负载均衡策略？","正向代理代表客户端；反向代理代表服务端，客户端不知道背后有几台服务器。负载均衡：轮询、weight、ip_hash、least_conn。502 一般是后端挂了。",1],
+g13:["Docker 和虚拟机的区别？","容器共享宿主机内核，靠 namespace 隔离、cgroup 限制资源，秒级启动；虚拟机跑完整操作系统，隔离更彻底但更重。",0]
+};
+
+// 每个模块一句话
+const MODNOTE = {
+74:"实习面试最常问 RESTful 和参数接收，部门 5 个接口全部手敲。",
+84:"日志会用 @Slf4j 就够，倍速过。",
+86:"表设计和 JOIN 是笔试常客，原速。",
+93:"分页、动态 SQL、批量插入是 MyBatis 考点。",
+101:"事务是 Spring 面经最高频题，103 节看两遍。",
+104:"OSS 控制台操作只看结论，生产用前端直传。",
+110:"resultMap 和全局异常处理是重点，统计倍速。",
+120:"会话技术、JWT、拦截器全链路要手敲，jjwt 用新写法。",
+133:"AOP 和 ThreadLocal 面试必问，学完补代理原理。",
+141:"自动配置原理必背，147 节手写 starter。",
+148:"继承和聚合分清就行，私服只看结论。",
+153:"前端不用敲，能跑起来、看懂请求就行。",
+160:"重点只在联调、登录、带 token、401、打包部署这几节。",
+182:"建议 2 月做 AI 项目部署时再学，直接在 VPS 上练。",
+191:"Docker 全部原速，用 v2 写法 docker compose。"
+};
+
+const CAT = [["Web开发-导学视频","22:35"],["Web前端开发初识","13:15"],["HTML-CSS-入门程序","26:26"],["HTML-CSS-VsCode开发工具","31:31"],["HTML-CSS-央视新闻-标题-排版","16:44"],["HTML-CSS-央视新闻-标题-样式","26:01"],["HTML-CSS-央视新闻-标题-样式(选择器)","15:45"],["HTML-CSS-央视新闻-正文-排版","27:51"],["HTML-CSS-央视新闻-正文-样式","11:31"],["HTML-CSS-央视新闻-整体布局","31:04"],["HTML-CSS-tlias案例-顶部导航栏","30:00"],["HTML-CSS-表单标签","17:57"],["HTML-CSS-表单项标签","17:37"],["HTML-CSS-tlias案例-搜索表单区域","17:01"],["HTML-CSS-tlias案例-底部版权区域","25:59"],["HTML-CSS-课程总结","10:01"],["JS-课程介绍","06:07"],["JS-核心语法-引入方式","10:27"],["JS-核心语法-变量&数据类型","22:32"],["JS-核心语法-函数","12:18"],["JS-核心语法-自定义对象&JSON","21:01"],["JS-核心语法-DOM","18:47"],["JS-事件监听-语法&常见事件","31:03"],["JS-事件监听-常见事件(优化-JS模块化)","13:14"],["Vue-快速入门","26:10"],["Vue-常用指令-v-for","25:08"],["Vue-常用指令-v-bind&v-if&v-show","19:37"],["Vue-常用指令-v-model与v-on","25:33"],["Ajax-入门","25:23"],["Ajax-案例","24:43"],["Maven-课程介绍","17:35"],["Maven-概述-介绍&安装","21:55"],["Maven-IDEA集成","23:58"],["Maven-依赖管理","26:18"],["单元测试-概述&入门","23:09"],["单元测试-断言&常见注解","27:35"],["单元测试-企业开发规范&AI生成单元测试","28:31"],["单元测试-Maven依赖范围","10:12"],["Maven-常见问题解决方案","05:38"],["Web基础-课程安排","09:22"],["Web基础-SpringBootWeb入门-入门程序","28:16"],["Web基础-SpringBootWeb入门-入门解析","11:32"],["Web基础-HTTP协议-概述","10:11"],["Web基础-HTTP协议-请求协议","20:39"],["Web基础-HTTP协议-响应协议","25:41"],["Web基础-SpringBootWeb案例","38:42"],["Web基础-分层解耦-三层架构","22:28"],["Web基础-分层解耦-IOC与DI入门","18:17"],["Web基础-分层解耦-IOC&DI详解","41:53"],["MySQL-课程介绍","13:30"],["MySQL-概述-安装&数据模型","27:06"],["MySQL-DDL-数据库操作&图形化工具","30:48"],["MySQL-DDL-表操作-创建表","30:27"],["MySQL-DDL-表操作-数据类型","20:25"],["MySQL-DDL-表操作-设计表案例","26:46"],["MySQL-DDL-表操作-查询-修改-删除","15:42"],["MySQL-DML-insert&update&delete","30:20"],["MySQL-DQL-基本查询","18:43"],["MySQL-DQL-条件查询","21:26"],["MySQL-DQL-分组查询","23:28"],["MySQL-DQL-排序查询&分页查询","19:59"],["JDBC-入门程序","22:50"],["JDBC-执行DQL语句","21:09"],["JDBC-预编译SQL","21:51"],["Mybatis-入门程序","26:13"],["Mybatis-辅助配置&JDBC VS Mybatis","15:51"],["Mybatis-数据库连接池","15:41"],["Mybatis-增删改查-删除操作","16:07"],["Mybatis-增删改查-新增操作","09:12"],["Mybatis-增删改查-更新操作","06:44"],["Mybatis-增删改查-查询操作","20:49"],["Mybatis-XML映射配置","28:53"],["SpringBoot项目配置文件","23:20"],["准备工作-开发规范-开发模式","18:51"],["准备工作-开发规范-Restful","21:02"],["准备工作-工程搭建","22:25"],["部门管理-列表查询-接口开发","30:38"],["部门管理-列表查询-结果封装","10:35"],["部门管理-列表查询-前后端联调测试","23:24"],["部门管理-删除部门-接口开发","32:05"],["部门管理-新增部门-接口开发","21:07"],["部门管理-修改部门-查询回显","19:26"],["部门管理-修改部门-修改数据","20:58"],["日志技术-Logback入门程序","21:22"],["日志技术-Logback配置文件&日志级别","30:59"],["多表关系-一对多","33:13"],["多表关系-一对一&多对多","16:29"],["多表关系-多表设计案例","18:17"],["多表查询-概述","13:44"],["多表查询-内连接&外连接","26:59"],["多表查询-子查询","27:15"],["多表查询-案例","22:00"],["员工管理-准备工作","12:29"],["员工管理-分页查询-原理分析","23:07"],["员工管理-分页查询-代码实现","32:56"],["员工管理-分页查询-PageHelper分页插件","30:33"],["员工管理-条件分页查询-基本实现","33:58"],["员工管理-条件分页查询-程序优化","36:35"],["员工管理-新增员工-保存员工基本信息","30:16"],["员工管理-新增员工-批量保存员工工作经历","32:25"],["事务管理-介绍与操作","19:36"],["事务管理-Spring事务管理-介绍","15:52"],["事务管理-Spring事务管理-进阶&事务四大特性","38:56"],["文件上传-介绍","26:05"],["文件上传-本地存储","19:48"],["文件上传-阿里云OSS-准备工作","26:26"],["文件上传-阿里云OSS-入门程序","15:51"],["文件上传-阿里云OSS-案例集成","21:18"],["文件上传-阿里云OSS-程序优化(@Value&@ConfigurationProperties)","21:18"],["员工管理-删除员工-请求参数接收","16:50"],["员工管理-删除员工-逻辑实现","13:29"],["员工管理-修改员工-查询回显","31:36"],["员工管理-修改员工-修改数据","22:09"],["员工管理-修改员工-程序优化(动态更新)","12:40"],["全局异常处理器","26:23"],["员工信息统计-职位统计-分析","18:48"],["员工信息统计-职位统计-实现","20:25"],["员工信息统计-性别统计","15:40"],["项目实战-需求说明","08:59"],["登录认证-登录功能-实现","26:51"],["登录校验-会话技术-介绍","13:16"],["登录校验-会话技术-Cookie","18:59"],["登录校验-会话技术-Session","15:00"],["登录校验-会话技术-令牌方案","05:05"],["登录校验-JWT-生成与校验","28:13"],["登录校验-JWT-登录成功后下发令牌","12:47"],["登录校验-Filter-入门","21:12"],["登录校验-Filter-令牌校验Filter","27:50"],["登录校验-Filter-详解","19:57"],["登录校验-Interceptor-入门","19:06"],["登录校验-Interceptor-令牌校验Interceptor","11:54"],["登录校验-Interceptor-详解","19:34"],["SpringAOP-基础-AOP入门程序","28:18"],["SpringAOP-基础-核心概念","17:34"],["SpringAOP-进阶-通知类型","22:04"],["SpringAOP-进阶-通知顺序","09:03"],["SpringAOP-进阶-切入点表达式","28:31"],["SpringAOP-进阶-连接点JoinPoint","10:57"],["SpringAOP-案例-记录操作日志","27:47"],["SpringAOP-案例-获取当前登录员工","31:02"],["原理篇-SpringBoot配置优先级","22:13"],["原理篇-Bean管理","39:32"],["原理篇-起步依赖原理","04:02"],["原理篇-自动配置-两种方案","34:27"],["原理篇-自动配置-源码跟踪","22:30"],["原理篇-自动配置-源码跟踪(@Conditional)","18:07"],["原理篇-自动配置-自定义starter","37:04"],["Maven高级-分模块设计与开发","25:46"],["Maven高级-继承","37:22"],["Maven高级-聚合","13:25"],["Maven高级-私服","29:33"],["Web后端开发-总结","06:39"],["Vue工程化-介绍&环境准备","18:03"],["Vue工程化-vue项目介绍&开发流程","36:44"],["Vue工程化-API风格&案例","40:49"],["ElementPlus-快速入门","22:31"],["ElementPlus-表格组件&分页组件","31:48"],["ElementPlus-对话框组件&表单组件","28:39"],["ElementPlus-案例","38:42"],["Tlias案例-准备工作","23:52"],["Tlias案例-整体布局-动态菜单(VueRouter)","43:06"],["Tlias案例-整体布局-动态菜单(嵌套路由)","21:51"],["Tlias案例-部门管理-列表查询","34:02"],["Tlias案例-部门管理-列表查询-程序优化","35:32"],["Tlias案例-部门管理-新增部门","51:05"],["Tlias案例-部门管理-修改&删除部门","29:12"],["Tlias案例-员工管理-列表查询-搜索栏","21:12"],["Tlias案例-员工管理-列表查询-搜索栏-watch侦听","26:53"],["Tlias案例-员工管理-列表查询-表格","24:33"],["Tlias案例-员工管理-列表查询-页面交互","19:18"],["Tlias案例-员工管理-新增员工-页面布局(引入)","18:44"],["Tlias案例-员工管理-新增员工-页面布局(展示优化)","25:52"],["Tlias案例-员工管理-新增员工-页面交互(工作经历)","30:01"],["Tlias案例-员工管理-新增员工-页面交互(保存员工)","32:28"],["Tlias案例-员工管理-修改员工-修改数据","22:07"],["Tlias案例-员工管理-删除员工-批量删除","24:45"],["Tlias案例-登录-登录功能实现","22:00"],["Tlias案例-登录-携带令牌访问服务端","24:56"],["Tlias案例-登录-响应401跳转登录页面","13:03"],["Tlias案例-退出-功能实现","15:12"],["Tlias案例-打包部署","20:23"],["Linux-概述-介绍&系统安装","27:49"],["Linux-概述-远程连接&目录结构","14:25"],["Linux-常用命令-目录&文件操作命令","37:23"],["Linux-常用命令-拷贝移动&打包压缩命令","24:31"],["Linux-常用命令-文本编辑&查找命令","26:42"],["Linux-软件安装-JDK安装","16:06"],["Linux-软件安装-MySQL安装&防火墙","34:25"],["Linux-软件安装-Nginx安装","12:20"],["Linux-项目部署","34:49"],["Docker-入门-MySQL安装","28:03"],["Docker-入门-命令解读","11:25"],["Docker-核心-常见命令","28:47"],["Docker-核心-数据卷挂载","25:01"],["Docker-核心-本地目录挂载","23:24"],["Docker-核心-自定义镜像","31:49"],["Docker-核心-网络","16:06"],["Docker-部署-服务端&前端部署","31:52"],["Docker-部署-DockerCompose","30:01"],["Web开发-完结","02:19"]];
+const PHASES = [
+  {name:"前端基础", short:"前端基础", mods:[["HTML-CSS",1,16],["JavaScript",17,24],["Vue 基础",25,28],["Ajax",29,30]]},
+  {name:"后端基础", short:"后端基础", mods:[["Maven 与单元测试",31,39],["Web 基础 · HTTP · 分层解耦",40,49],["MySQL",50,61],["JDBC",62,64],["Mybatis 与配置文件",65,73]]},
+  {name:"后端实战 · Tlias", short:"后端实战", mods:[["准备工作 · 部门管理",74,83],["日志技术",84,85],["多表关系与多表查询",86,92],["员工管理 · 分页与新增",93,100],["事务管理",101,103],["文件上传 · 阿里云 OSS",104,109],["员工管理 · 删改 · 异常 · 统计",110,119],["登录认证 · JWT · Filter · 拦截器",120,132],["Spring AOP",133,140],["原理篇 · 自动配置",141,147],["Maven 高级 · 后端总结",148,152]]},
+  {name:"前端实战", short:"前端实战", mods:[["Vue 工程化 · ElementPlus",153,159],["Tlias 前端页面",160,181]]},
+  {name:"部署上线", short:"部署", mods:[["Linux",182,190],["Docker · 完结",191,200]]},
+];
+const DEFAULT_RATE = 10, DEFAULT_GOAL = 10;
+const secs = t => { const [m,s] = t.split(":").map(Number); return m*60+s; };
+const TOTAL_SEC = CAT.reduce((a,r)=>a+secs(r[1]),0);
+const MAX_SEC = Math.max(...CAT.map(r=>secs(r[1])));
+const fmtDay = new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit"});
+const today = () => fmtDay.format(new Date());
+const toUTC = d => { const [y,m,dd] = d.split("-").map(Number); return Date.UTC(y,m-1,dd); };
+const fromUTC = ms => new Date(ms).toISOString().slice(0,10);
+const monday = d => { const ms = toUTC(d); const wd = new Date(ms).getUTCDay(); return fromUTC(ms - ((wd+6)%7)*864e5); };
+const addDays = (d,n) => fromUTC(toUTC(d)+n*864e5);
+const md = d => { const [,m,dd]=d.split("-").map(Number); return `${m}/${dd}`; };
+const cn = (d, withYear) => { const [y,m,dd]=d.split("-").map(Number); return (withYear? `${y} 年 `:"") + `${m} 月 ${dd} 日`; };
+const WD = ["周日","周一","周二","周三","周四","周五","周六"];
+const hrsNum = s => s>=3600 ? [(s/3600).toFixed(1),"小时"] : [String(Math.round(s/60)),"分钟"];
+const hrs = s => hrsNum(s).join(" ");
+const $ = id => document.getElementById(id);
+const LV = {k:"重点",b:"要会",l:"了解",s:"只看结论"};
+const g = n => { const r = GUIDE[n]; return r ? {lv:r[0], sp:r[1], why:r[2], tip:r[3]||"", qs:r[4]||[], extra:r[5]||""} : null; };
+const spTxt = v => v===0 ? "看结论" : v===1 ? "原速" : v+"x";
+const lvTxt = x => x.lv==="k" ? "重点 · 原速跟敲" : x.lv==="s" ? "只看结论" : `${LV[x.lv]} · ${spTxt(x.sp)}`;
+const estSec = n => { const s = secs(CAT[n-1][1]), x = g(n); if (!x) return s; return x.sp===0 ? s*.25 : s/x.sp; };
+const PLAN_N = 4;
+const el = (tag, cls, text) => { const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; };
+const dot = lv => { const d = el("span","lv "+lv); d.setAttribute("aria-hidden","true"); return d; };
+function qaList(ids, src){
+  const box = el("div","qa");
+  ids.forEach(([id,n]) => { const q = QS[id]; if (!q) return;
+    const d = el("details"), s = el("summary");
+    s.append(el("span","qt",q[0])); if (q[2]) s.append(el("span","hot","高频")); if (src) s.append(el("span","src",n));
+    d.append(s, el("p",null,q[1])); box.append(d); });
+  return box;
+}
+function tipNode(t){
+  const w = document.createDocumentFragment(); let code = [];
+  const flush = () => { if (code.length){ w.append(el("pre",null,code.join("\n"))); code = []; } };
+  t.split("\n").forEach(l => { if (/;\s*(\/\/.*)?$/.test(l)) code.push(l); else { flush(); w.append(el("p",null,l)); } });
+  flush(); return w;
+}
+
+let done = new Map();   // 节号 -> {date|null}
+let pending = new Set();
+let goal = DEFAULT_GOAL;
+let writable = false, loaded = false;
+let view = "grid", closed = {};
+try { view = localStorage.getItem("view") || "grid"; closed = JSON.parse(localStorage.getItem("closed")||"{}"); } catch(e){}
+
+function moduleOf(n){ for(const p of PHASES) for(const m of p.mods) if(n>=m[1]&&n<=m[2]) return {p,m}; }
+function phaseIndex(n){ return PHASES.findIndex(p=>n>=p.mods[0][1] && n<=p.mods[p.mods.length-1][2]); }
+function nextN(){ for(let i=1;i<=200;i++) if(!done.has(i)) return i; return null; }
+
+function stats(){
+  const t = today(), wk = monday(t);
+  const dated = [...done.values()].map(v=>v.date).filter(Boolean);
+  const week = dated.filter(d=>d>=wk && d<=t).length;
+  let doneSec = 0; done.forEach((_,n)=>doneSec+=secs(CAT[n-1][1]));
+  // 速度：近 4 周有日期的打卡；打卡不满 8 次时按每周 10 节
+  const from = addDays(t,-27), recent = dated.filter(d=>d>=from && d<=t);
+  let rate = DEFAULT_RATE, real = false, span = 0;
+  if (dated.length >= 8 && recent.length) {
+    const first = recent.reduce((a,b)=>a<b?a:b);
+    span = Math.round((toUTC(t)-toUTC(first))/864e5) + 1;
+    rate = recent.length/Math.min(4, Math.max(1, span/7)); real = true;
+  }
+  const remain = 200 - done.size;
+  const eta = remain===0 ? null : addDays(t, Math.ceil(remain/rate*7));
+  const bars = []; for(let i=7;i>=0;i--){ const s = addDays(wk,-7*i), e = addDays(s,6); bars.push({s, v: dated.filter(d=>d>=s&&d<=e).length}); }
+  return {t,wk,week,doneSec,rate,real,span,remain,eta,bars};
+}
+
+function renderStats(){
+  const s = stats();
+  $("todayLbl").textContent = `${md(s.t)} ${WD[new Date(toUTC(s.t)).getUTCDay()]}`;
+  $("sDone").textContent = done.size;
+  $("sPct").textContent = Math.round(done.size/2) + "%";
+  $("gVal").textContent = goal;
+  const v = $("verdict"); v.textContent = "";
+  if (s.remain===0) v.append("200 节全部学完。");
+  else {
+    const left = goal - s.week;
+    v.append("本周学了 ", el("b",null,s.week+" 节"), left>0? `，离目标还差 ${left} 节。` : "，本周目标已完成。");
+    v.append(el("br"));
+    const yr = s.eta.slice(0,4) !== s.t.slice(0,4);
+    v.append(s.real? `按近 ${Math.min(28,s.span)} 天每周约 ${s.rate.toFixed(1)} 节的速度，` : "按每周 10 节算，", el("b",null,cn(s.eta, yr)), " 学完。");
+  }
+  const f = $("facts"); f.textContent = "";
+  const fact = (num, label) => { const sp=el("span"); sp.append(el("b",null,num), label); f.append(sp); };
+  fact(s.remain, "节没学");
+  const [h,u] = hrsNum(TOTAL_SEC-s.doneSec); fact(h, u+"视频剩下");
+  let est = 0; for (let i=1;i<=200;i++) if (!done.has(i)) est += estSec(i);
+  if (s.remain){ const [h3,u3] = hrsNum(est); fact(h3, u3+"按建议倍速就够"); }
+  const [h2,u2] = hrsNum(s.doneSec); fact(h2, u2+"已看完");
+
+  const W=320, H=120, top=16, base=98, bw=W/8;
+  const max = Math.max(goal, ...s.bars.map(b=>b.v), 1);
+  const y = v => base - v/max*(base-top);
+  let svg = "";
+  const gy = y(goal).toFixed(1);
+  svg += `<line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--rule)" stroke-width="1"/>`;
+  s.bars.forEach((b,i)=>{
+    const cur = i===7, h = b.v? Math.max(3, base-y(b.v)) : 2, x = i*bw + 7, w = bw-14, cx = x+w/2;
+    svg += `<rect x="${x.toFixed(1)}" y="${(base-h).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="var(${cur?"--week":(b.v>=goal?"--accent":"--accent-2")})" opacity="${b.v?1:.35}"/>`;
+    if (b.v) svg += `<text x="${cx.toFixed(1)}" y="${(base-h-4).toFixed(1)}" text-anchor="middle" style="fill:var(--ink);font-weight:600">${b.v}</text>`;
+    svg += `<text x="${cx.toFixed(1)}" y="${H-5}" text-anchor="middle"${cur?' style="fill:var(--ink)"':''}>${cur?"本周":md(b.s)}</text>`;
+  });
+  svg += `<line x1="0" x2="${W}" y1="${gy}" y2="${gy}" stroke="var(--muted)" stroke-dasharray="3 4" stroke-width="1"/>`;
+  svg += `<text x="${W}" y="${(+gy-4).toFixed(1)}" text-anchor="end">目标 ${goal}</text>`;
+  $("chart").innerHTML = svg;
+}
+
+function renderMini(){
+  const s = stats(), nx = nextN();
+  const mini = $("mini"); mini.textContent = "";
+  for (let i=1;i<=200;i++){
+    const d = done.get(i), inWk = d && d.date && d.date>=s.wk && d.date<=s.t;
+    const b = el("button"); b.type="button";
+    b.className = (phaseIndex(i)%2 ? "alt":"") + (d?" done":"") + (inWk?" wk":"") + (i===nx?" nx":"");
+    b.title = `${i}. ${CAT[i-1][0]}`; b.setAttribute("aria-label", `跳到第 ${i} 节`);
+    b.onclick = () => jumpTo(i);
+    mini.append(b);
+  }
+  const strip = $("phaseStrip"); strip.textContent = "";
+  const cur = nx ? phaseIndex(nx) : -1;
+  PHASES.forEach((p,k)=>{ const a=p.mods[0][1], z=p.mods[p.mods.length-1][2]; const sp=el("span", k===cur?"on":"", p.short); sp.style.flex = String(z-a+1); strip.append(sp); });
+}
+
+function jumpTo(n){
+  const {m} = moduleOf(n), key = m[1]+"";
+  if (closed[key]) { closed[key]=false; try{localStorage.setItem("closed",JSON.stringify(closed));}catch(e){} renderBoard(); }
+  const box = document.querySelector(`.mod[data-k="${key}"]`); if (!box) return;
+  box.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto":"smooth", block:"center"});
+  box.classList.remove("flash"); void box.offsetWidth; box.classList.add("flash");
+}
+
+function planList(){ const out=[]; for (let i=1;i<=200 && out.length<PLAN_N;i++) if(!done.has(i)) out.push(i); return out; }
+function renderNext(){
+  const ns = planList(), btn = $("nBtn"), list = $("pList"), pt = $("pTime");
+  list.textContent = ""; pt.textContent = "";
+  if (!ns.length){ $("nK").textContent = "全部学完"; pt.append(el("span","fig","200"), el("span","u","节都打卡了")); $("prep").hidden = true; btn.hidden = true; $("nA").hidden = true; return; }
+  const last = ns[ns.length-1], contig = last-ns[0]===ns.length-1;
+  $("nK").textContent = ns.length===1 ? `下次学 · 第 ${ns[0]} 节` : contig ? `下次学 · 第 ${ns[0]}–${last} 节` : `下次学 · 第 ${ns.join("、")} 节`;
+  const est = ns.reduce((a,n)=>a+estSec(n),0), raw = ns.reduce((a,n)=>a+secs(CAT[n-1][1]),0);
+  const [v,u] = est<7200 ? [String(Math.round(est/60)),"分钟"] : hrsNum(est); pt.append(el("span","fig",v), el("span","u",u));
+  pt.append(el("small",null, Math.round(est)<raw ? `按建议倍速看完 · 原速要 ${hrs(raw)}` : "原速看完"));
+  ns.forEach(n => {
+    const x = g(n), b = el("button","prow"); b.type = "button";
+    const ti = el("span","ti"); if (x) ti.append(dot(x.lv)); ti.append(CAT[n-1][0]);
+    ti.append(el("small",null, x ? `${LV[x.lv]} · ${CAT[n-1][1]}` : `时长 ${CAT[n-1][1]}`));
+    b.append(el("span","n fig",n), ti, el("span","sp", x ? spTxt(x.sp) : CAT[n-1][1]));
+    b.setAttribute("aria-label", `第 ${n} 节 ${CAT[n-1][0]}${x? "，"+lvTxt(x):""}，看详情`);
+    b.onclick = () => openSheet(n); list.append(b);
+  });
+  // 预习：带着问题看 / 动手 / 加餐
+  const qs = [], seen = new Set(), dos = [], extras = [];
+  ns.forEach(n => { const x = g(n); if (!x) return;
+    x.qs.forEach(id => { if (!seen.has(id)){ seen.add(id); qs.push([id,n]); } });
+    if (x.tip) dos.push(`第 ${n} 节：` + (x.tip.includes("\n") ? x.tip.split("\n")[0].replace(/[：:]$/,"") + "，代码点开这一节看。" : x.tip));
+    if (x.extra) extras.push(`第 ${n} 节学完：${x.extra}`);
+  });
+  const body = $("prepBody"); body.textContent = "";
+  if (qs.length){ body.append(el("h4",null,"带着这几个问题看，学完能答出来就算过关")); body.append(qaList(qs.slice(0,8), true)); }
+  const ul = (title, items) => { if (!items.length) return; body.append(el("h4",null,title)); const u = el("ul"); items.forEach(t=>u.append(el("li",null,t))); body.append(u); };
+  ul("动手", dos); ul("加餐", extras);
+  const parts = []; if (qs.length) parts.push(`${Math.min(qs.length,8)} 道面试题`); if (dos.length) parts.push(`${dos.length} 个动手`); if (extras.length) parts.push(`${extras.length} 个加餐`);
+  $("prep").hidden = !parts.length; $("prepSum").textContent = "这次的预习 · " + parts.join(" · ");
+  $("nA").hidden = false;
+  btn.hidden = false; btn.textContent = `看完 ${ns[0]}，打卡`;
+  btn.disabled = !writable || !loaded; btn.dataset.n = ns[0];
+}
+
+function renderBoard(){
+  const s = stats(), nx = nextN();
+  const board = $("board"); board.textContent = "";
+  const frag = document.createDocumentFragment();
+  for (const p of PHASES){
+    const sec = el("section","phase");
+    const a = p.mods[0][1], z = p.mods[p.mods.length-1][2];
+    let pd=0; for(let i=a;i<=z;i++) if(done.has(i)) pd++;
+    const hh = el("div","ph-h"); hh.append(el("h2",null,p.name));
+    const fg = el("span","fig"); fg.append(el("b",null,pd), ` / ${z-a+1} 节 · 第 ${a}–${z} 节`); hh.append(fg);
+    sec.append(hh);
+    const track = el("div","track");
+    for (const m of p.mods){ let k=0; for(let i=m[1];i<=m[2];i++) if(done.has(i)) k++; const sp=el("span"); sp.style.flex=String(m[2]-m[1]+1); sp.title=`${m[0]} ${k}/${m[2]-m[1]+1}`; const ii=el("i"); ii.style.width=(k/(m[2]-m[1]+1)*100)+"%"; sp.append(ii); track.append(sp); }
+    sec.append(track);
+    for (const m of p.mods){
+      const [name,lo,hi] = m, key = lo+"";
+      let mdn=0, rs=0, re=0; for(let i=lo;i<=hi;i++){ if(done.has(i)) mdn++; else { rs+=secs(CAT[i-1][1]); re+=estSec(i); } }
+      const complete = mdn===hi-lo+1;
+      const isClosed = key in closed ? closed[key] : (view==="list" && complete);
+      const box = el("div","mod"+(isClosed?" closed":"")); box.dataset.k = key;
+      const hd = el("button","mod-h"); hd.type="button"; hd.setAttribute("aria-expanded", String(!isClosed));
+      const sub = el("span","sub"); sub.append(el("span","fig",`${mdn}/${hi-lo+1}`));
+      if (complete) sub.append(el("span","ok"," 学完了")); else sub.append(` · 剩 ${hrs(rs)}` + (Math.round(re) < rs ? `，按建议约 ${hrs(re)}` : ""));
+      hd.append(el("span","name",name), sub);
+      if (MODNOTE[lo]) hd.append(el("span","note",MODNOTE[lo]));
+      hd.onclick = () => { const now = !box.classList.contains("closed"); closed[key]=now; try{localStorage.setItem("closed",JSON.stringify(closed));}catch(e){} box.classList.toggle("closed", now); hd.setAttribute("aria-expanded", String(!now)); };
+      const body = el("div","body " + (view==="grid"?"grid":"list"));
+      for (let i=lo;i<=hi;i++){
+        const d = done.get(i), inWk = d && d.date && d.date>=s.wk && d.date<=s.t;
+        const b = el("button"); b.type="button";
+        const cls = (d?" done":"")+(inWk?" wk":"")+(i===nx?" nx":"")+(pending.has(i)?" pending":"");
+        const x = g(i);
+        b.setAttribute("aria-label", `第 ${i} 节 ${CAT[i-1][0]}，${CAT[i-1][1]}，${x? lvTxt(x)+"，":""}${d? (d.date? cn(d.date)+"学完":"已学") : "没学"}`);
+        b.title = `${i}. ${CAT[i-1][0]}（${CAT[i-1][1]}${x? " · "+lvTxt(x):""}）`;
+        if (view==="grid"){
+          b.className = "cell"+cls;
+          b.append(el("span","n",i), el("span","d", d&&d.date ? md(d.date) : CAT[i-1][1]));
+          const len = el("span","len"); len.style.width = `calc((100% - 12px) * ${(secs(CAT[i-1][1])/MAX_SEC).toFixed(3)})`; b.append(len);
+          if (x) b.append(dot(x.lv));
+        } else {
+          b.className = "row"+cls;
+          const ti = el("span","ti"); if (x) ti.append(dot(x.lv)); ti.append(CAT[i-1][0]);
+          if (d) ti.append(el("small",null, d.date? cn(d.date)+" 学完" : "之前已学"));
+          b.append(el("span","n",i), ti, x ? el("span","sp "+x.lv, spTxt(x.sp)) : el("span"), el("span","du",CAT[i-1][1]), el("span","ck", d? "✓" : ""));
+        }
+        b.onclick = e => { if (e.target.closest(".ck") && writable && loaded) toggleDone(i); else onCell(i); };
+        body.append(b);
+      }
+      box.append(hd, body); sec.append(box);
+    }
+    frag.append(sec);
+  }
+  board.append(frag);
+}
+
+// 复习一题：从学完的节里挑面试题，每天换一道；还没学过带题的节时，从下次要学的节里挑
+let quizShift = 0, quizOpen = false, quizKey = "";
+function renderQuiz(){
+  const box = $("quiz"); if (!box) return;
+  const pick = ns => { const seen = new Set(), out = []; ns.forEach(n => { const x = g(n); if (x) x.qs.forEach(id => { if (QS[id] && !seen.has(id)){ seen.add(id); out.push([id, n]); } }); }); return out; };
+  let review = true, pool = pick([...done.keys()].sort((a,b)=>a-b));
+  if (!pool.length){ review = false; const up = []; for (let i=1;i<=200 && up.length<PLAN_N;i++) if (!done.has(i)) up.push(i); pool = pick(up); }
+  if (!pool.length){ box.hidden = true; return; }
+  const t = today(); let h = 0; for (const ch of t) h = (h*31 + ch.charCodeAt(0)) >>> 0;
+  const [id, n] = pool[(h + quizShift) % pool.length], q = QS[id];
+  const key = id + "@" + n; if (key !== quizKey){ quizKey = key; quizOpen = false; }
+  box.textContent = "";
+  const hd = el("h2"); hd.append(el("span",null, review ? "复习一题" : "预习一题"));
+  if (pool.length > 1){ const sw = el("button","swap","换一题"); sw.type = "button"; sw.onclick = () => { quizShift++; renderQuiz(); }; hd.append(sw); }
+  const from = el("div","from"); from.append(el("span","fig",`第 ${n} 节`), CAT[n-1][0]); if (q[2]) from.append(el("span","hot","高频"));
+  box.append(hd, from, el("p","q",q[0]));
+  if (quizOpen) box.append(el("p","a",q[1]));
+  else { const rv = el("button","reveal","看答案"); rv.type = "button"; rv.onclick = () => { quizOpen = true; renderQuiz(); }; box.append(rv); }
+  box.hidden = false;
+}
+function render(){ renderStats(); renderMini(); renderNext(); renderBoard(); renderQuiz(); }
+
+function setView(v){ view=v; try{localStorage.setItem("view",v);}catch(e){} $("vGrid").setAttribute("aria-pressed",v==="grid"); $("vList").setAttribute("aria-pressed",v==="list"); renderBoard(); }
+$("vGrid").onclick=()=>setView("grid"); $("vList").onclick=()=>setView("list");
+
+// ---- 写入：同一节一次只写一笔 ----
+const queues = new Map();
+function enqueue(k, fn){ const prev = queues.get(k) || Promise.resolve(); const p = prev.then(fn, fn); queues.set(k, p.catch(()=>{})); return p; }
+function writeErr(e){ if (e && e.code==="login") return; showBanner((e && e.message) || "这次没存上，网络好了再点一次。"); }
+// 调后端：没登录就弹出登录层
+async function api(method, path, body){
+  let r;
+  try { r = await fetch(path, {method, credentials:"same-origin", headers: body!==undefined ? {"Content-Type":"application/json"} : {}, body: body!==undefined ? JSON.stringify(body) : undefined}); }
+  catch(e){ throw {code:"network"}; }
+  if (r.status === 401 && path !== "/api/login"){ showGate(); throw {code:"login"}; }
+  if (!r.ok){ let m = ""; try { m = (await r.json()).error || ""; } catch(e){} throw {code:"http_"+r.status, status:r.status, message:m}; }
+  return r.status === 204 ? null : r.json();
+}
+async function mark(n, date){
+  if (!writable) return;
+  const prev = done.get(n);
+  done.set(n,{date}); pending.add(n); render();
+  try { await enqueue(n, ()=>api("PUT", "/api/lessons/"+n, {date})); }
+  catch(e){ if(prev) done.set(n,prev); else done.delete(n); writeErr(e); }
+  pending.delete(n); render();
+}
+async function unmark(n){
+  if (!writable) return;
+  const prev = done.get(n); done.delete(n); pending.add(n); render();
+  try { await enqueue(n, ()=>api("DELETE", "/api/lessons/"+n)); }
+  catch(e){ if(prev) done.set(n,prev); writeErr(e); }
+  pending.delete(n); render();
+}
+
+let toastTimer=null;
+function toast(msg, undo){
+  $("toastMsg").textContent = msg; $("toast").hidden=false; $("toastUndo").hidden=!undo;
+  $("toastUndo").onclick = () => { $("toast").hidden=true; undo&&undo(); };
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>{$("toast").hidden=true;}, 5000);
+}
+function checkIn(n){ const t=today(); mark(n,t); toast(`第 ${n} 节已打卡 · ${cn(t)}`, ()=>unmark(n)); }
+function onCell(n){ openSheet(n); }
+// 列表里点小方框：直接打卡或取消，不弹详情
+function toggleDone(n){
+  const keep = done.get(n);
+  if (keep){ unmark(n); toast(`第 ${n} 节已取消打卡`, ()=>mark(n, keep.date)); }
+  else checkIn(n);
+}
+$("nBtn").onclick = () => { const n = +$("nBtn").dataset.n; if(n) checkIn(n); };
+
+let lastFocus=null;
+// ---- 问 AI：每节课一段对话，只存在这次打开的页面里 ----
+let aiOff = false, curN = 0;
+// 后端一行一个 JSON：text 新生成的字 / tool 调用了工具 / error / done
+async function sample(input, {signal, onText, onTool} = {}){
+  const [rules, ...rest] = input;
+  let r;
+  try { r = await fetch("/api/ai/chat", {method:"POST", credentials:"same-origin", signal, headers:{"Content-Type":"application/json"}, body: JSON.stringify({context: rules.content, messages: rest})}); }
+  catch(e){ throw {code: signal && signal.aborted ? "cancelled" : "network"}; }
+  if (r.status === 401){ showGate(); throw {code:"login"}; }
+  if (r.status === 503) throw {code:"no_key"};
+  if (!r.ok || !r.body) throw {code:"upstream"};
+  const rd = r.body.getReader(), dec = new TextDecoder();
+  let buf = "", text = "", fail = null, fin = false;
+  const line = l => {
+    if (!l.trim()) return; let ev; try { ev = JSON.parse(l); } catch(e){ return; }
+    if (ev.type === "text"){ text += ev.text; onText && onText({text, delta: ev.text}); }
+    else if (ev.type === "tool"){ text = ""; onTool && onTool(ev); }
+    else if (ev.type === "error") fail = ev.code || "upstream";
+    else if (ev.type === "done") fin = true;
+  };
+  try {
+    for (;;){ const {value, done:end} = await rd.read(); if (end) break; buf += dec.decode(value, {stream:true}); const parts = buf.split("\n"); buf = parts.pop(); parts.forEach(line); }
+    line(buf + dec.decode());
+  } catch(e){ throw {code: signal && signal.aborted ? "cancelled" : "network", text}; }
+  if (fail || !fin) throw {code: fail || "network", text};
+  return {text, truncated:false};
+}
+const convos = new Map();
+const convo = n => { if (!convos.has(n)) convos.set(n, {turns:[], busy:false, ctl:null, partial:"", err:""}); return convos.get(n); };
+const ICON_SEND = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg>';
+const ICON_STOP = '<svg viewBox="0 0 16 16"><rect x="4" y="4" width="8" height="8" rx="1.5" fill="currentColor"/></svg>';
+function richText(t){
+  const w = el("div","ans");
+  t.split(/```[\w+-]*\n?/).forEach((part, i) => {
+    if (i % 2){ if (part.trim()) w.append(el("pre",null,part.replace(/\n+$/,""))); return; }
+    part.split(/\n+/).forEach(l => { l = l.replace(/^#+\s*/,"").replace(/\*\*(.+?)\*\*/g,"$1").replace(/`([^`\n]+)`/g,"$1").trimEnd(); if (l.trim()) w.append(el("p",null,l)); });
+  });
+  return w;
+}
+function aiRules(n){
+  const x = g(n), {p,m} = moduleOf(n);
+  const L = ["你在帮一个软件工程专业的大学生自学 Java 后端。他在看黑马程序员的 JavaWeb 课程，目标是找后端实习。",
+    `他现在看的是第 ${n} 节「${CAT[n-1][0]}」，属于「${p.name} · ${m[0]}」。`];
+  if (x){
+    L.push(`这节的定位：${lvTxt(x)}。原因：${x.why}`);
+    if (x.tip) L.push("学法提示：\n" + x.tip);
+    const qs = x.qs.map(id => QS[id]).filter(Boolean);
+    if (qs.length) L.push("这节关联的面试题：\n" + qs.map(q => `- ${q[0]}\n  参考答法：${q[1]}`).join("\n"));
+  }
+  L.push("回答要求：用中文，先给结论再补必要解释，默认 200 字以内，他要求展开时再展开。需要代码时给最短能跑的片段，放进 ``` 代码块。不用标题、加粗和表格。不确定就直说不确定。他让你考他时，一次只出一道题，先不给答案，等他答完再批改，指出漏了什么、面试里怎么说更好。");
+  return L.join("\n\n");
+}
+const AI_CHIPS = [["讲清这节","用最简单的话讲清这节在讲什么，核心要记住哪几点。"],["考我一题","出一道和这节相关的面试题考我，先别给答案。"],["项目里怎么用","这节内容在真实项目里一般怎么用？举个具体例子。"]];
+function askSec(n){
+  const box = el("div","sec ask"); box.id = "aiBox";
+  const log = el("div","log"); log.id = "aiLog";
+  const chips = el("div","chips"); chips.id = "aiChips";
+  const form = el("form","aiin"); form.id = "aiForm";
+  const ta = el("textarea"); ta.id = "aiQ"; ta.rows = 1; ta.placeholder = "问这节的任何问题"; ta.setAttribute("aria-label","问 AI");
+  const go = el("button"); go.id = "aiGo"; go.type = "submit";
+  form.append(ta, go);
+  box.append(el("h4",null,"问 AI"), log, chips, form);
+  const fit = () => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 132) + "px"; go.disabled = !convo(n).busy && !ta.value.trim(); };
+  ta.oninput = fit;
+  ta.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229){ e.preventDefault(); form.requestSubmit ? form.requestSubmit() : form.onsubmit(e); } };
+  form.onsubmit = e => { e.preventDefault(); const c = convo(n); if (c.busy){ c.ctl && c.ctl.abort(); return; } const q = ta.value.trim(); if (!q) return; ta.value = ""; fit(); ask(n, q); };
+  AI_CHIPS.forEach(([lab, q]) => { const b = el("button","chip",lab); b.type = "button"; b.onclick = () => ask(n, q, lab); chips.append(b); });
+  queueMicrotask(() => paintAsk(n));
+  return box;
+}
+function paintAsk(n){
+  const box = $("aiBox"); if (!box || curN !== n) return;
+  if (aiOff){ box.remove(); return; }
+  const c = convo(n), log = $("aiLog"); log.textContent = "";
+  c.turns.forEach(t => log.append(t.role === "user" ? el("div","me",t.show || t.content) : t.role === "tool" ? el("p","tool",t.content) : richText(t.content)));
+  if (c.busy){ const live = c.partial ? richText(c.partial) : el("div","wait","想一下"); live.id = "aiLive"; log.append(live); }
+  if (c.err) log.append(el("p","aierr",c.err));
+  $("aiChips").hidden = c.turns.length > 0 || c.busy;
+  const go = $("aiGo"); go.innerHTML = c.busy ? ICON_STOP : ICON_SEND; go.setAttribute("aria-label", c.busy ? "停止" : "发送");
+  go.disabled = !c.busy && !$("aiQ").value.trim();
+}
+function aiFollow(){ const b = $("shBody"); if (b.scrollHeight - b.scrollTop - b.clientHeight < 120) b.scrollTop = b.scrollHeight; }
+async function ask(n, text, label){
+  const c = convo(n); if (c.busy || !sample || aiOff) return;
+  c.turns.push({role:"user", content:text, show:label || text});
+  c.busy = true; c.partial = ""; c.err = ""; c.ctl = new AbortController();
+  paintAsk(n); if (curN === n) $("shBody").scrollTop = $("shBody").scrollHeight;
+  const input = [{role:"user", content:aiRules(n)}, ...c.turns.filter(t => t.role !== "tool").slice(-16).map(({role, content}) => ({role, content}))];
+  try {
+    const r = await sample(input, {signal:c.ctl.signal, onText:({text}) => {
+      c.partial = text; const live = curN === n && $("aiLive");
+      if (live){ const fresh = richText(text); fresh.id = "aiLive"; live.replaceWith(fresh); aiFollow(); }
+    }, onTool: ev => {
+      // 工具前面说的话先落进对话，再记下它做了什么
+      if (!ev.changed) return; // 只查不改的工具不记
+      if (c.partial){ c.turns.push({role:"assistant", content:c.partial}); c.partial = ""; }
+      c.turns.push({role:"tool", content:ev.summary});
+      load();
+      if (curN === n){ paintAsk(n); aiFollow(); }
+    }});
+    if (c.partial) c.turns.push({role:"assistant", content:c.partial});
+    if (r.truncated) c.err = "回答到长度上限被截断了，可以让它接着说。";
+  } catch(e){
+    const code = e && e.code;
+    if (c.partial) c.turns.push({role:"assistant", content:c.partial});
+    if (code === "cancelled" || code === "login") {}
+    else if (code === "no_key") c.err = "服务器上还没配 DeepSeek 的 key。";
+    else if (code === "bad_key") c.err = "DeepSeek 的 key 不对，检查一下服务器配置。";
+    else if (code === "no_balance") c.err = "DeepSeek 余额不够了。";
+    else if (code === "rate_limited") c.err = "问得太密了，过一会儿再问。";
+    else c.err = "没连上，再发一次试试。";
+  } finally {
+    c.busy = false; c.ctl = null; c.partial = "";
+    if (curN === n){ paintAsk(n); aiFollow(); }
+  }
+}
+
+function openSheet(n){
+  lastFocus = document.activeElement;
+  const d = done.get(n), {p,m} = moduleOf(n);
+  $("shK").textContent = `${p.name} · ${m[0]}`;
+  const h = $("shT"); h.textContent = ""; h.append(el("span","fig",n), CAT[n-1][0]);
+  const x = g(n), tags = $("shTags"); tags.textContent = "";
+  if (x){ const t = el("span","tag "+x.lv); t.append(dot(x.lv), lvTxt(x)); tags.append(t); }
+  tags.append(el("span","tag",`时长 ${CAT[n-1][1]}`));
+  const G = $("shG"); G.textContent = "";
+  const sec = (title, node, cls) => { const s = el("div","sec"+(cls?" "+cls:"")); s.append(el("h4",null,title), node); G.append(s); };
+  if (x){
+    sec("为什么这样学", el("p",null,x.why));
+    if (x.tip) sec("怎么学", tipNode(x.tip));
+    if (x.qs.length) sec("面试会问", qaList(x.qs.map(id=>[id,n]), false));
+    if (x.extra) sec("加餐", el("p",null,x.extra), "extra");
+  }
+  curN = n; if (!aiOff) G.append(askSec(n));
+  $("shBody").scrollTop = 0;
+  const di = $("shDate"), acts = $("shActs"), ok = writable && loaded; acts.textContent = "";
+  $("shWhen").parentNode.hidden = !ok;
+  const paint = v => { const [,m,dd]=v.split("-").map(Number); $("shWhenD").textContent = `${m}.${dd}`; $("shWhenW").textContent = v===today() ? "今天" : WD[new Date(v+"T00:00:00Z").getUTCDay()]; };
+  di.max = today(); $("shWhen").hidden = !!(d && !d.date); di.value = (d && d.date) || today(); paint(di.value); di.onchange = null;
+  di.onclick = () => { try { di.showPicker(); } catch(e){} };
+  const mk = (txt, cls, fn) => { const b=el("button","btn "+cls,txt); b.type="button"; b.onclick=fn; acts.append(b); };
+  if (ok){
+    if (d){
+      di.onchange = () => { const v = di.value, old = (done.get(n)||{}).date; if (!v || v===old || v>today()){ di.value = old || today(); paint(di.value); return; } paint(v); mark(n, v); toast(`第 ${n} 节改到 ${cn(v)}`, ()=>{ if (old) mark(n, old); }); };
+      mk("取消打卡","danger",()=>{ const keep = done.get(n); unmark(n); closeSheet(); toast(`第 ${n} 节已取消打卡`, ()=>mark(n, keep && keep.date)); });
+    } else { di.onchange = () => { if (!di.value || di.value>today()) di.value = today(); paint(di.value); }; mk("打卡","",()=>{ const t = di.value||today(); mark(n, t); closeSheet(); toast(`第 ${n} 节已打卡 · ${cn(t)}`, ()=>unmark(n)); }); }
+  }
+  showSheet();
+}
+// 弹层：打开时锁住背景，跟手拖动，下拉或快速下滑关闭，松手回弹
+let sheetOpen = false, scrollY0 = 0, locked = false;
+const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function lockScroll(){ if (locked) return; locked = true; scrollY0 = window.scrollY; const b = document.body.style; b.position = "fixed"; b.top = `-${scrollY0}px`; b.left = "0"; b.right = "0"; b.overflow = "hidden"; }
+function unlockScroll(){ if (!locked) return; locked = false; const b = document.body.style; b.position = b.top = b.left = b.right = b.overflow = ""; window.scrollTo(0, scrollY0); }
+function showSheet(){
+  const sh = $("sheet"), sc = $("scrim");
+  lockScroll();
+  sheetOpen = true; clearTimeout(showSheet.t);
+  sh.style.transition = ""; sh.style.transform = ""; sc.style.opacity = "";
+  sh.classList.remove("closing"); sc.hidden = false; sh.hidden = false;
+  void sh.offsetHeight; sc.classList.add("on"); sh.classList.add("open");
+  sh.focus({preventScroll:true});
+}
+function closeSheet(){
+  if (!sheetOpen) return; sheetOpen = false;
+  const sh = $("sheet"), sc = $("scrim");
+  sh.style.transition = ""; sh.style.transform = ""; sc.style.opacity = "";
+  sh.classList.remove("open"); sh.classList.add("closing"); sc.classList.remove("on");
+  const fin = () => { if (sheetOpen) return; sh.hidden = true; sc.hidden = true; sh.classList.remove("closing"); unlockScroll(); if (lastFocus && lastFocus.focus) lastFocus.focus({preventScroll:true}); };
+  if (reduceMotion()) fin(); else showSheet.t = setTimeout(fin, 280);
+}
+(() => {
+  const sh = $("sheet"), body = $("shBody"), sc = $("scrim"), grab = $("shGrab");
+  let armed = false, drag = false, inBody = false, y0 = 0, dy = 0, lastY = 0, lastT = 0, v = 0;
+  const begin = y => { drag = true; y0 = y; sh.style.transition = "none"; };
+  const start = (y, target) => { armed = true; drag = false; dy = 0; v = 0; lastY = y; lastT = performance.now(); y0 = y; inBody = body.contains(target); if (grab.contains(target)) begin(y); };
+  const move = (y, e) => {
+    if (!armed || !sheetOpen) return;
+    if (!drag){
+      const d = y - y0;
+      if (d > 6 && (!inBody || body.scrollTop <= 0)) begin(y);
+      else { if (d < -6 || (inBody && body.scrollTop > 0)) armed = false; return; }
+    }
+    if (e && e.cancelable) e.preventDefault();
+    const now = performance.now(); v = (y - lastY) / Math.max(1, now - lastT); lastY = y; lastT = now;
+    const d = y - y0;
+    dy = d > 0 ? d : -Math.pow(-d, .62);
+    sh.style.transform = `translateY(${dy}px)`;
+    sc.style.opacity = String(Math.max(.15, 1 - Math.max(0, dy) / (sh.offsetHeight || 1)));
+  };
+  const end = () => {
+    if (!armed) return; armed = false;
+    if (!drag) return; drag = false;
+    if (dy > Math.min(130, sh.offsetHeight * .25) || (v > .5 && dy > 20)) { closeSheet(); return; }
+    sc.style.opacity = "";
+    sh.style.transition = "transform .55s cubic-bezier(.17,1.35,.36,1)"; sh.style.transform = "";
+    setTimeout(() => { if (sheetOpen && !drag) sh.style.transition = ""; }, 560);
+  };
+  sh.addEventListener("touchstart", e => start(e.touches[0].clientY, e.target), {passive:true});
+  sh.addEventListener("touchmove", e => move(e.touches[0].clientY, e), {passive:false});
+  sh.addEventListener("touchend", end); sh.addEventListener("touchcancel", end);
+  grab.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") return; start(e.clientY, e.target); const mv = ev => move(ev.clientY, ev), up = () => { end(); window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); }; window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up); });
+  sc.addEventListener("touchmove", e => { if (e.cancelable) e.preventDefault(); }, {passive:false});
+})();
+$("scrim").onclick=closeSheet; $("shX").onclick=closeSheet;
+document.addEventListener("keydown",e=>{ if(e.key==="Escape" && !$("sheet").hidden){ if (e.target && e.target.id==="aiQ" && e.target.value) return; closeSheet(); } });
+
+function setGoal(v){
+  v = Math.max(1, Math.min(60, v)); if (v===goal) return; goal = v; renderStats();
+  if (!writable) return;
+  clearTimeout(setGoal.t); setGoal.t = setTimeout(()=>{ setGoal.t = null; enqueue("goal", ()=>api("PUT", "/api/settings/goal", {weeklyGoal:goal})).catch(writeErr); }, 700);
+}
+$("gMinus").onclick=()=>setGoal(goal-1); $("gPlus").onclick=()=>setGoal(goal+1);
+
+function showBanner(t){ $("banner").textContent=t; $("banner").hidden=!t; }
+
+// ---- 读取 ----
+setView(view); render();
+// 进度：打开页面、切回来、AI 改过数据时各读一次
+let loading = null;
+function load(){
+  if (loading) return loading;
+  loading = (async () => {
+    try {
+      const p = await api("GET", "/api/progress");
+      const m = new Map();
+      (p.lessons || []).forEach(x => { const n = +x.n; if (Number.isInteger(n) && n>=1 && n<=200) m.set(n, {date: typeof x.date==="string" && /^\d{4}-\d{2}-\d{2}$/.test(x.date) ? x.date : null}); });
+      pending.forEach(n => { if (done.has(n)) m.set(n, done.get(n)); else m.delete(n); });
+      done = m; loaded = true; writable = true;
+      if (typeof p.weeklyGoal === "number" && p.weeklyGoal >= 1 && !setGoal.t) goal = p.weeklyGoal;
+      showBanner(""); render();
+    } catch(e){ if (e.code !== "login"){ showBanner("进度没读出来，刷新一下试试。"); render(); } }
+    finally { loading = null; }
+  })();
+  return loading;
+}
+function showGate(){ if (!$("gate").hidden) return; closeSheet(); $("gate").hidden = false; $("gateErr").textContent = ""; setTimeout(() => $("gatePw").focus(), 0); }
+$("gateForm").onsubmit = async e => {
+  e.preventDefault(); const pw = $("gatePw").value; if (!pw) return;
+  const go = $("gateGo"); go.disabled = true; $("gateErr").textContent = "";
+  try { await api("POST", "/api/login", {password: pw}); $("gate").hidden = true; $("gatePw").value = ""; load(); }
+  catch(err){ $("gateErr").textContent = err.message || (err.code === "network" ? "没连上服务器" : "进不去，再试一次"); $("gatePw").select(); }
+  finally { go.disabled = false; }
+};
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && $("gate").hidden) load(); });
+load();
+</script>
+</body>
+</html>

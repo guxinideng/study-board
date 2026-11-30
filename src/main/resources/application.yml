@@ -1,0 +1,43 @@
+server:
+  port: ${PORT:8088}
+  # 放在 Nginx 后面时，按 Nginx 转过来的头判断是不是 HTTPS
+  forward-headers-strategy: framework
+  compression:
+    enabled: true
+    mime-types: text/html,text/css,application/javascript,application/json
+
+spring:
+  mvc:
+    async:
+      # AI 回答最长等 5 分钟
+      request-timeout: 300000
+  datasource:
+    url: ${DB_URL:jdbc:mysql://127.0.0.1:3306/study_board?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai}
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:}
+  sql:
+    init:
+      # 每次启动都跑一遍 schema.sql 和 data.sql：建表用 IF NOT EXISTS，课程目录用 INSERT IGNORE，重复跑没关系
+      mode: always
+      encoding: UTF-8
+
+mybatis:
+  configuration:
+    map-underscore-to-camel-case: true
+
+board:
+  # 打开网页要输的密码，必须设
+  password: ${BOARD_PASSWORD:}
+  # 给登录凭证签名用的随机串，必须设，换掉它所有设备都要重新登录
+  secret: ${BOARD_SECRET:}
+  # 登录一次管多少天
+  login-days: 180
+
+deepseek:
+  api-key: ${DEEPSEEK_API_KEY:}
+  base-url: ${DEEPSEEK_BASE_URL:https://api.deepseek.com}
+  model: ${DEEPSEEK_MODEL:deepseek-chat}
+
+logging:
+  level:
+    root: info

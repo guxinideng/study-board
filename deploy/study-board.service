@@ -1,0 +1,15 @@
+# 装法见 README：把 __USER__ 和 __DIR__ 换成你的用户名和项目目录
+[Unit]
+Description=Javaweb 打卡板
+After=network.target mysql.service mysqld.service mariadb.service
+
+[Service]
+User=__USER__
+WorkingDirectory=__DIR__
+EnvironmentFile=/etc/study-board.env
+ExecStart=/usr/bin/env java -Xms64m -Xmx256m -jar __DIR__/target/study-board.jar
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
