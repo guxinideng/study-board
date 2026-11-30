@@ -179,6 +179,7 @@ class BoardApiTest {
         JsonNode first = M.readTree(mockBodies.get(0));
         assertTrue(first.get("tools").size() >= 5);
         assertTrue(first.get("stream").asBoolean());
+        assertTrue(first.get("messages").get(0).get("content").asText().contains("## 怎么教"));
         JsonNode second = M.readTree(mockBodies.get(1));
         JsonNode msgs = second.get("messages");
         JsonNode last = msgs.get(msgs.size() - 1);
