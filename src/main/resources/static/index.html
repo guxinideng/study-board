@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -923,23 +923,16 @@ function stats(){
   const dated = [...done.values()].map(v=>v.date).filter(Boolean);
   const week = dated.filter(d=>d>=wk && d<=t).length;
   let doneSec = 0; done.forEach((_,n)=>doneSec+=secs(CAT[n-1][1]));
-  // 速度：近 4 周有日期的打卡；打卡不满 8 次时按每周目标算
-  const from = addDays(t,-27), recent = dated.filter(d=>d>=from && d<=t);
-  let rate = goal, real = false, span = 0;
-  if (dated.length >= 8 && recent.length) {
-    const first = recent.reduce((a,b)=>a<b?a:b);
-    span = Math.round((toUTC(t)-toUTC(first))/864e5) + 1;
-    rate = recent.length/Math.min(4, Math.max(1, span/7)); real = true;
-  }
   const remain = 200 - done.size;
-  const eta = remain===0 ? null : addDays(t, Math.ceil(remain/rate*7));
+  // 预计学完日期按每周目标算，改目标时跟着变
+  const eta = remain===0 ? null : addDays(t, Math.ceil(remain/goal*7));
   const bars = []; for(let i=7;i>=0;i--){ const s = addDays(wk,-7*i), e = addDays(s,6); bars.push({s, v: dated.filter(d=>d>=s&&d<=e).length}); }
   // 连续达标周数：本周达标就从本周算起，没达标从上周算起；没达标的周安静归零
   let streak = 0;
   for (let s0 = week >= goal ? wk : addDays(wk,-7); streak < 200; s0 = addDays(s0,-7)){
     const e = addDays(s0,6); if (dated.filter(d=>d>=s0&&d<=e).length >= goal) streak++; else break;
   }
-  return {t,wk,week,doneSec,rate,real,span,remain,eta,bars,streak};
+  return {t,wk,week,doneSec,remain,eta,bars,streak};
 }
 
 function renderStats(){
@@ -961,7 +954,7 @@ function renderStats(){
     v.append("本周学了 ", el("b",null,s.week+" 节"), left>0? `，离目标还差 ${left} 节。` : "，本周目标已完成。");
     v.append(el("br"));
     const yr = s.eta.slice(0,4) !== s.t.slice(0,4);
-    v.append(s.real? `按近 ${Math.min(28,s.span)} 天每周约 ${s.rate.toFixed(1)} 节的速度，` : `按每周 ${goal} 节算，`, el("b",null,cn(s.eta, yr)), " 学完。");
+    v.append(`按每周 ${goal} 节的目标，`, el("b",null,cn(s.eta, yr)), " 学完。");
   }
   const f = $("facts"); f.textContent = "";
   const fact = (num, label) => { const sp=el("span"); sp.append(el("b",null,num), label); f.append(sp); };
