@@ -388,6 +388,7 @@ html.over-ai .sheet{z-index:32}
 .ai-body .ask{flex:1;max-width:1000px;min-height:0;border-top:0;margin:0;padding:0}
 .ai-body .ask>h4{display:none}
 .pend{position:fixed;z-index:40;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:calc(100% - 24px);padding:6px 11px;border-radius:999px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--week),0 4px 14px rgba(0,0,0,.12);font-size:12px;color:var(--muted);pointer-events:none}
+.newver{position:fixed;z-index:40;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));padding:8px 15px;border:0;border-radius:999px;background:var(--ink);color:var(--paper);font:inherit;font-size:13px;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer}
 .ai-mem{font-size:12px;color:var(--faint);flex:none}
 .ai-mem summary{cursor:pointer;text-align:center;padding:2px 0}
 .ai-mem p{margin:6px 0 0;padding:10px 14px;border-radius:10px;background:var(--band);color:var(--muted);font-size:13px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -564,6 +565,7 @@ html.over-ai .sheet{z-index:32}
       if (r.status === 404 && (method === "GET" || method === "DELETE")) return null;
       if (!r.ok){ let m = ""; try { m = (await r.json()).error || ""; } catch(_){} throw {code: r.status === 400 ? "rejected" : "unavailable", status:r.status, message:m}; }
       if (r.status !== 204){ try { j = await r.json(); } catch(e){ throw {code:"unavailable"}; } }
+      if (path.startsWith("/api/store/") && !keep.get("sync.seen")) keep.set("sync.seen", 1);
       return j;
     } finally { clearTimeout(t); }
   }
@@ -654,20 +656,23 @@ html.over-ai .sheet{z-index:32}
     return m;
   }
   const colKey = c => "sync.col." + c;
+  const sig = m => JSON.stringify([...m].sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0), (k, v) => k === "at" ? undefined : v);
   async function fetchCol(c){
+    if (!cache.has(c)){
+      const old = keep.get(colKey(c));
+      if (old){ cache.set(c, overlay(c, new Map(old))); stale.add(c); fire(c, true); }
+    }
     const before = writes;
     try {
       const r = await call("GET", "/api/store/" + c);
       if (writes !== before && cache.has(c)) return;   // 下一轮再读
       const m = overlay(c, new Map((r && r.docs || []).map(d => [d.id, d.data])));
-      const same = cache.has(c) && !stale.has(c) && JSON.stringify([...cache.get(c)]) === JSON.stringify([...m]);
-      cache.set(c, m); stale.delete(c); if (c !== "lessons") keep.set(colKey(c), [...m]);
+      // 和现在显示的一样就什么都不动（只比内容，不比顺序和时间戳）
+      const same = cache.has(c) && !stale.has(c) && sig(cache.get(c)) === sig(m);
+      cache.set(c, m); stale.delete(c); keep.set(colKey(c), [...m]);
       if (!same) fire(c);
     } catch(e){
-      if (cache.has(c)) return;
-      const old = c !== "lessons" && keep.get(colKey(c));
-      if (old){ cache.set(c, overlay(c, new Map(old))); stale.add(c); fire(c, true); return; }
-      (subs.get(c) || []).forEach(s => s.err && s.err(e));
+      if (!cache.has(c)) (subs.get(c) || []).forEach(s => s.err && s.err(e));
     }
   }
   function refetchAll(){ subs.forEach((_, c) => fetchCol(c)); }
@@ -682,7 +687,7 @@ html.over-ai .sheet{z-index:32}
   window.addEventListener("online", syncNow);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && !gateWait) syncNow(); });
 
-  function local(c, id, fn){ const m = cache.get(c); if (!m) return; fn(m); if (c !== "lessons") keep.set(colKey(c), [...m]); fire(c, stale.has(c)); }
+  function local(c, id, fn){ const m = cache.get(c); if (!m) return; fn(m); keep.set(colKey(c), [...m]); fire(c, stale.has(c)); }
   const split = p => { const i = p.indexOf("/"); return [p.slice(0, i), p.slice(i + 1)]; };
 
   const db = {
@@ -711,6 +716,11 @@ html.over-ai .sheet{z-index:32}
         if (readQ().some(o => o.url === url)) throw {code:"unavailable"};
       }
       return {
+        cached(){
+          const p = readQ().find(o => o.url === url);
+          const v = p && p.kind !== "update" ? (p.kind === "delete" ? null : p.body) : keep.get(docKey);
+          return v === undefined ? null : {exists: v != null, data: () => v};
+        },
         async get(){
           if (c === "lessons"){ const v = await call("GET", url); return {exists: v != null, data: () => v}; }   // 打卡要问服务器现在的值
           const op = () => readQ().find(o => o.url === url);
@@ -762,9 +772,25 @@ html.over-ai .sheet{z-index:32}
     return {text: text.trim(), truncated:false};
   }
 
+  // 页面本身也在本机存一份：下次打开直接用，后台发现有新版本就提示
+  if ("serviceWorker" in navigator){
+    const sw = navigator.serviceWorker;
+    sw.addEventListener("message", e => {
+      if (e.data !== "page-updated" || $("newver")) return;
+      const b = document.createElement("button"); b.type = "button"; b.id = "newver"; b.className = "newver";
+      b.textContent = "页面有新版本，点这里刷新"; b.onclick = () => location.reload(); document.body.append(b);
+    });
+    if (sw.startMessages) sw.startMessages();
+    sw.register("/sw.js").catch(e => console.warn("页面缓存没开起来", e));
+    let asked = Date.now();
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && sw.controller && Date.now() - asked > 600000){ asked = Date.now(); sw.controller.postMessage("check"); }
+    });
+  }
+
   const user = {can: async () => true};
   window.boardApi = {use: async name => {
-    if (name === "db"){ if (gateWait) await gateWait; else { try { await call("GET", "/api/store/settings"); } catch(e){} if (gateWait) await gateWait; } paintPending(); drain(); return db; }
+    if (name === "db"){ if (gateWait) await gateWait; else if (!keep.get("sync.seen")){ try { await call("GET", "/api/store/settings"); } catch(e){} if (gateWait) await gateWait; } paintPending(); drain(); return db; }
     if (name === "sample") return sample;
     if (name === "aiStatus") return () => call("GET", "/api/ai/status");
     if (name === "aiCompact") return () => call("POST", "/api/ai/compact");
@@ -1069,7 +1095,7 @@ try { tapAt = JSON.parse(localStorage.getItem("outbox.at") || "{}") || {}; } cat
 const stampTap = n => { tapAt[n] = Date.now(); try { localStorage.setItem("outbox.at", JSON.stringify(tapAt)); } catch(e){} };
 let pending = new Set();
 let goal = DEFAULT_GOAL;
-let db = null, writable = false, loaded = false, haveData = false;
+let db = null, writable = false, loaded = false, haveData = false, quizFresh = false;
 let fx = null;          // 刚打卡/取消的那一节，下一次 render 做一次动效
 const okDate = d => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d);
 function recompute(){
@@ -1227,8 +1253,9 @@ function renderNext(){
 
 function renderBoard(){
   const s = stats(), nx = nextN();
-  const board = $("board"); board.textContent = "";
-  if (!haveData) return;
+  const board = $("board");
+  if (!haveData){ board.textContent = ""; return; }
+  const y = window.scrollY;
   const frag = document.createDocumentFragment();
   for (const p of PHASES){
     const sec = el("section","phase");
@@ -1278,7 +1305,8 @@ function renderBoard(){
     }
     frag.append(sec);
   }
-  board.append(frag);
+  board.replaceChildren(frag);
+  if (!locked && window.scrollY !== y) window.scrollTo(0, y);
 }
 
 // 每日一题：每天固定一道。按间隔重复挑：翻过的题隔 1/3/7/15/30 天再出，翻满 5 次不再出；
@@ -1312,7 +1340,7 @@ function todayQuiz(){
   const t = today(), rec = quizLog.get(t);
   if (rec && QS[rec.id]) return {id:rec.id, n:rec.n};
   const c = choose(t); if (!c) return null;
-  if (db && writable && quizLoaded && !picking){
+  if (db && writable && quizLoaded && quizFresh && !picking){
     picking = true;
     db.doc("quiz/"+t).set({id:c[0], n:c[1], q:QS[c[0]][0], seen:false}).catch(()=>{}).finally(() => { picking = false; });
   }
@@ -1371,13 +1399,22 @@ function quizRules(id, n){
 const QUIZ_CHIPS = [["讲透这题","把这道题讲透：面试官想听到什么，怎么答更好，常见的追问有哪些。"],["追问我","你当面试官，围绕这道题追问我一个更深的问题，先别给答案，等我答完再批改。"],["项目里的例子","举一个真实项目里会碰到这道题知识点的例子。"]];
 const quizAsk = (id, n) => askSec("Q"+id, {rules:() => quizRules(id, n), chips:QUIZ_CHIPS, ph:"写下你的答案，或者问它", scroller:() => { const P = livePanel("Q"+id); return wideQ() && P ? P.log : $("qpBody"); },
   done:turns => { if (db && writable) db.doc("qchat/"+id).set({turns:turns.slice(-40), at:new Date().toISOString()}).catch(()=>{}); }});
+const chatTurns = snap => {
+  const t = snap && snap.exists ? (snap.data() || {}).turns : null;
+  return Array.isArray(t) ? t.filter(x => x && (x.role === "user" || x.role === "assistant") && typeof x.content === "string").slice(-40) : [];
+};
+const sameTurns = (a, b) => JSON.stringify(a.map(slim)) === JSON.stringify(b.map(slim));
 function loadChat(key, path){
   const c = convo(key); if (c.fetched || !db) return; c.fetched = true;
-  db.doc(path).get().then(snap => {
-    const t = snap && snap.exists ? (snap.data() || {}).turns : null;
-    if (!Array.isArray(t) || c.turns.length || c.busy) return;
-    c.turns = t.filter(x => x && (x.role === "user" || x.role === "assistant") && typeof x.content === "string").slice(-40);
-    paintAsk(key);
+  const ref = db.doc(path), had = c.turns.length;
+  const local = !had && !c.busy && ref.cached ? chatTurns(ref.cached()) : [];
+  if (local.length){ c.turns = local; paintAsk(key); }
+  const shown = c.turns, n = shown.length;
+  ref.get().then(snap => {
+    if (had || c.busy || c.turns !== shown || shown.length !== n) return;   // 这期间又聊了，别盖掉
+    const t = chatTurns(snap);
+    if (sameTurns(t, shown)) return;
+    c.turns = t; paintAsk(key); aiFollow(key, !n);
   }).catch(() => { c.fetched = false; });
 }
 const mdd = d => { const [, mm, dd] = d.split("-").map(Number); return `${mm}.${dd}`; };
@@ -1585,7 +1622,8 @@ function askSec(key, o){
 function paintAsk(key){
   const P = livePanel(key); if (!P) return;
   if (aiOff && key !== "A"){ P.box.remove(); return; }
-  const c = convo(key); P.log.textContent = "";
+  const c = convo(key), L = P.log, top = L.scrollTop, atEnd = L.scrollHeight - top - L.clientHeight < 120;
+  L.textContent = "";
   if (key === "A" && aiMem){
     const d = el("details","ai-mem"); d.open = !!c.memOpen; d.ontoggle = () => { c.memOpen = d.open; };
     d.append(el("summary",null,"更早的对话已压缩成记忆"), el("p",null,aiMem)); P.log.append(d);
@@ -1603,6 +1641,7 @@ function paintAsk(key){
   P.chips.hidden = (!c.o.keepChips && c.turns.length > 0) || c.busy;
   P.go.innerHTML = c.busy ? ICON_STOP : ICON_SEND; P.go.setAttribute("aria-label", c.busy ? "停止" : "发送");
   P.go.disabled = !c.busy && !P.ta.value.trim();
+  if (L.clientHeight) L.scrollTop = atEnd ? L.scrollHeight : top;
 }
 function aiFollow(key, force){
   const P = livePanel(key), b = P && convo(key).o.scroller(); if (!b) return;
@@ -1697,10 +1736,12 @@ function putAiChat(turns, mem){
 }
 function loadAiMem(){
   if (aiMemFetched || !db) return; aiMemFetched = true;
-  const gen = aiGen;
-  db.doc("aimem/main").get().then(snap => {
-    if (gen !== aiGen) return;
-    aiMem = (snap && snap.exists && (snap.data() || {}).text) || ""; paintAsk("A");
+  const gen = aiGen, ref = db.doc("aimem/main"), textOf = snap => (snap && snap.exists && (snap.data() || {}).text) || "";
+  const local = textOf(ref.cached && ref.cached());
+  if (local){ aiMem = local; paintAsk("A"); }
+  ref.get().then(snap => {
+    if (gen !== aiGen || textOf(snap) === aiMem) return;
+    aiMem = textOf(snap); paintAsk("A"); aiFollow("A");
   }).catch(() => { aiMemFetched = false; });
 }
 function openAi(){
@@ -1708,8 +1749,7 @@ function openAi(){
   aiPrevFocus = document.activeElement; aiFocusN = sheetOpen ? curN : 0;
   const P = $("aipage"); clearTimeout(openAi.t); aiOpen = true;
   $("aiBody").textContent = ""; $("aiBody").append(pageAsk()); loadChat("A", "aichat/main"); loadAiMem();
-  P.hidden = false; lockScroll(); setInert(); void P.offsetHeight; P.classList.add("on"); pushLayer(); P.focus({preventScroll:true});
-  setTimeout(() => aiFollow("A", true), 250);
+  P.hidden = false; lockScroll(); setInert(); paintAsk("A"); aiFollow("A", true); void P.offsetHeight; P.classList.add("on"); pushLayer(); P.focus({preventScroll:true});
   if (aiStatus) aiStatus().then(r => { $("aiNote").textContent = NO_KEY; $("aiNote").hidden = !(r && r.configured === false); }).catch(() => {});
 }
 function closeAi(fromPop){
@@ -1814,11 +1854,11 @@ function endOverAi(){
   const n = underDock; underDock = 0;
   if (n && wide()) openSheet(n, true);
 }
-let sheetAuto = false, sheetPushed = false, dockDismissed = false, dockReady = false;
+let sheetAuto = false, sheetPushed = false, dockDismissed = false, dockReady = false, autoDockN = 0;
 // 自动亮出侧栏，停在第一节没学的课。他自己关掉过就不再弹，直到再点“格子”
 function autoDock(){
   if (!dockReady || dockDismissed || sheetOpen || aiOpen || qpOpen || !wide()) return;
-  const n = nextN(); if (n) openSheet(n, true);
+  const n = nextN(); if (n){ autoDockN = n; openSheet(n, true); }
 }
 function userCloseSheet(){ if (wide()) dockDismissed = true; closeSheet(); }
 function setInert(){
@@ -1964,12 +2004,13 @@ boardApi.use("sample").then(s => { sample = s || null; if (!sample || aiOff) ret
     if (outbox.size) flush();
     if (!snap.metadata.fromCache){ clearTimeout(timer); $("sync").hidden = writable; if (!writable) $("sync").hidden = false; $("sync").textContent = "只读"; }
     render();
-    if (!snap.metadata.fromCache && !dockReady){ dockReady = true; autoDock(); }
+    if (!dockReady){ dockReady = true; autoDock(); }
+    else if (!snap.metadata.fromCache && sheetOpen && sheetAuto && curN === autoDockN && done.has(curN) && nextN()){ autoDockN = nextN(); openSheet(autoDockN, true); }
   }, e => { clearTimeout(timer); loaded = true; $("sync").hidden = false; $("sync").textContent = "读取出错"; showBanner("进度没读出来，刷新一下试试。"); render(); });
   db.collection("quiz").onSnapshot(snap => {
     const m = new Map();
     snap.docs.forEach(d => { const v = d.data() || {}; if (/^\d{4}-\d{2}-\d{2}$/.test(d.id) && typeof v.id === "string" && Number.isInteger(v.n) && v.n >= 1 && v.n <= 200) m.set(d.id, {id:v.id, n:v.n, seen:v.seen === true}); });
-    quizLog = m; quizLoaded = true; renderQuiz();
+    quizLog = m; quizLoaded = true; if (!snap.metadata.fromCache) quizFresh = true; renderQuiz();
   }, () => { quizLoaded = true; renderQuiz(); });
   db.collection("hands").onSnapshot(snap => {
     const m = new Map();
