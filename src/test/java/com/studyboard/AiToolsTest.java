@@ -2,6 +2,7 @@ package com.studyboard;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.studyboard.model.LessonDone;
 import com.studyboard.service.AiTools;
 import com.studyboard.service.BoardService;
 import com.studyboard.service.CourseGuide;
@@ -9,6 +10,10 @@ import com.studyboard.service.StoreService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -66,12 +71,30 @@ class AiToolsTest {
 
         call("mark_lesson_done", "{\"n\":9}");
         JsonNode r = call("get_records", "{}");
-        assertTrue(r.path("lessonsDone").toString().contains("\"n\":9"));
+        JsonNode today = r.path("lessonsDoneByDay").get(0);
+        assertEquals(BoardService.today().toString(), today.path("date").asText());
+        assertEquals(today.path("lessons").size(), today.path("count").asInt());
+        assertTrue(today.path("lessons").toString().matches(".*\\b9\\b.*"));
+        assertEquals(today.path("count").asInt(), r.path("lessonsDoneTotal").asInt());
         String ev = r.path("events").toString();
         assertTrue(ev.contains("check 第9节") && ev.contains("note c6") && ev.contains("hand 第75节"), ev);
         assertTrue(call("get_records", "{\"from\":\"2026-01-01\"}").has("error"));
         call("unmark_lesson", "{\"n\":9}");
         assertTrue(board.listDone().stream().noneMatch(d -> d.n() == 9));
+    }
+
+    /** 每天几节由程序数好；超出范围和没有日期的不算 */
+    @Test
+    void countsLessonsPerDay() {
+        LocalDate d = LocalDate.of(2026, 11, 30);
+        List<Map<String, Object>> days = BoardService.byDay(List.of(
+                new LessonDone(68, d.minusDays(4)), new LessonDone(65, d.minusDays(4)), new LessonDone(67, d.minusDays(4)),
+                new LessonDone(66, d.minusDays(4)), new LessonDone(75, d), new LessonDone(1, null), new LessonDone(2, d.minusDays(7))),
+                d.minusDays(6), d);
+        assertEquals(2, days.size());
+        assertEquals("2026-11-30", days.get(0).get("date"));
+        assertEquals(4, days.get(1).get("count"));
+        assertEquals(List.of(65, 66, 67, 68), days.get(1).get("lessons"));
     }
 
     @Test

@@ -83,14 +83,6 @@ public class BoardService {
         }
         long thisWeek = done.stream().filter(d -> d.doneDate() != null && !d.doneDate().isBefore(monday)).count();
 
-        // 最近 7 天每天学了哪几节
-        Map<String, List<Integer>> recent = new TreeMap<>(Comparator.reverseOrder());
-        for (LessonDone d : done) {
-            if (d.doneDate() != null && d.doneDate().isAfter(today.minusDays(7))) {
-                recent.computeIfAbsent(d.doneDate().toString(), k -> new ArrayList<>()).add(d.n());
-            }
-        }
-
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("today", today.toString());
         m.put("done", done.size());
@@ -98,8 +90,27 @@ public class BoardService {
         m.put("nextLessons", next);
         m.put("doneThisWeek", thisWeek);
         m.put("weeklyGoal", weeklyGoal());
-        m.put("last7Days", recent);
+        m.put("last7Days", byDay(done, today.minusDays(6), today));
         return m;
+    }
+
+    /** from 到 to 之间每天学了几节、哪几节，新的在前。节数在这里数好，不让 AI 自己数 */
+    public static List<Map<String, Object>> byDay(List<LessonDone> done, LocalDate from, LocalDate to) {
+        Map<LocalDate, List<Integer>> days = new TreeMap<>(Comparator.reverseOrder());
+        for (LessonDone d : done) {
+            if (d.doneDate() != null && !d.doneDate().isBefore(from) && !d.doneDate().isAfter(to)) {
+                days.computeIfAbsent(d.doneDate(), k -> new ArrayList<>()).add(d.n());
+            }
+        }
+        List<Map<String, Object>> out = new ArrayList<>();
+        days.forEach((day, ns) -> {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("date", day.toString());
+            m.put("count", ns.size());
+            m.put("lessons", ns.stream().sorted().toList());
+            out.add(m);
+        });
+        return out;
     }
 
     private void checkLesson(int n) {

@@ -54,7 +54,7 @@ public class AiTools {
     public ArrayNode definitions() {
         ArrayNode tools = json.createArrayNode();
         tools.add(tool("get_progress",
-                "查他的学习进度：今天日期、已学几节、接下来没学的 4 节、本周（周一起）学了几节、每周目标、最近 7 天每天学了哪几节。",
+                "查他的学习进度：今天日期、已学几节、接下来没学的 4 节、本周（周一起）学了几节、每周目标、最近 7 天每天学了几节、哪几节（节数已经数好，直接用）。",
                 obj()));
         tools.add(tool("list_lessons",
                 "按节号范围查课程目录（标题、时长、学没学完、哪天学完），一次最多 30 节。",
@@ -89,7 +89,7 @@ public class AiTools {
                 obj().<ObjectNode>set("properties", obj().set("qid", strProp("题号，如 c6、o01")))
                         .set("required", json.createArrayNode().add("qid"))));
         tools.add(tool("get_records",
-                "查一段日期里的学习记录：学完的节、每日一题、使用记录（打开页面、看课、翻答案、提问等）、聊过的对话；另外带上全部题目笔记。一次最多 31 天。",
+                "查一段日期里的学习记录：每天学完几节、哪几节（节数和合计已经数好，直接用）、每日一题、使用记录（打开页面、看课、翻答案、提问等）、聊过的对话；另外带上全部题目笔记。一次最多 31 天。",
                 obj().<ObjectNode>set("properties", obj()
                                 .<ObjectNode>set("from", strProp("开始日期 YYYY-MM-DD，不给就是 6 天前"))
                                 .set("to", strProp("结束日期 YYYY-MM-DD，不给就是今天")))));
@@ -215,9 +215,9 @@ public class AiTools {
         if (from.isAfter(to) || from.isBefore(to.minusDays(30))) throw new IllegalArgumentException("日期范围要在 31 天以内");
         ObjectNode o = obj().put("from", from.toString()).put("to", to.toString());
 
-        ArrayNode lessons = o.putArray("lessonsDone");
-        board.listDone().stream().filter(d -> d.doneDate() != null && !d.doneDate().isBefore(from) && !d.doneDate().isAfter(to))
-                .forEach(d -> lessons.addObject().put("n", d.n()).put("date", d.doneDate().toString()));
+        List<Map<String, Object>> days = BoardService.byDay(board.listDone(), from, to);
+        o.put("lessonsDoneTotal", days.stream().mapToInt(d -> (int) d.get("count")).sum());
+        o.set("lessonsDoneByDay", json.valueToTree(days));
         ObjectNode quiz = o.putObject("dailyQuestions");
         store.list("quiz").forEach((day, v) -> {
             if (day.compareTo(from.toString()) >= 0 && day.compareTo(to.toString()) <= 0) quiz.set(day, v);
