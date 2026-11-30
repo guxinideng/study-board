@@ -1,6 +1,6 @@
 # Javaweb 打卡板
 
-黑马程序员新版 JavaWeb 200 节的打卡板：网页打卡、周目标、每节的学法和面试题，问 AI 用 DeepSeek，能直接帮你查进度、打卡、改日期。每晚把进度写成 `progress/javaweb.md` 推到仓库。
+黑马程序员新版 JavaWeb 200 节的打卡板：网页打卡、周目标、每节的学法和面试题，问 AI 用 DeepSeek，能直接帮你查进度、打卡、改日期。每晚把进度按阶段和模块写成 `progress/javaweb.md`（看）和 `progress/javaweb.json`（给程序和 AI 读）推到仓库。
 
 Spring Boot 3 + MyBatis + MySQL，Java 17。
 

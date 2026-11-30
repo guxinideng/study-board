@@ -1,0 +1,1827 @@
+{
+ "course": "黑马程序员新版 JavaWeb + AI",
+ "updated": "2026-11-30",
+ "total": 200,
+ "done": 74,
+ "weeklyGoal": 10,
+ "thisWeek": 2,
+ "next": 75,
+ "phases": [
+  {
+   "name": "前端基础",
+   "modules": [
+    {
+     "name": "HTML-CSS",
+     "range": [
+      1,
+      16
+     ],
+     "done": 16,
+     "count": 16,
+     "lessons": [
+      {
+       "n": 1,
+       "title": "Web开发-导学视频",
+       "duration": "22:35",
+       "done": true,
+       "date": null
+      },
+      {
+       "n": 2,
+       "title": "Web前端开发初识",
+       "duration": "13:15",
+       "done": true,
+       "date": null
+      },
+      {
+       "n": 3,
+       "title": "HTML-CSS-入门程序",
+       "duration": "26:26",
+       "done": true,
+       "date": null
+      },
+      {
+       "n": 4,
+       "title": "HTML-CSS-VsCode开发工具",
+       "duration": "31:31",
+       "done": true,
+       "date": null
+      },
+      {
+       "n": 5,
+       "title": "HTML-CSS-央视新闻-标题-排版",
+       "duration": "16:44",
+       "done": true,
+       "date": null
+      },
+      {
+       "n": 6,
+       "title": "HTML-CSS-央视新闻-标题-样式",
+       "duration": "26:01",
+       "done": true,
+       "date": null
+      },
+      {
+       "n": 7,
+       "title": "HTML-CSS-央视新闻-标题-样式(选择器)",
+       "duration": "15:45",
+       "done": true,
+       "date": null
+      },
+      {
+       "n": 8,
+       "title": "HTML-CSS-央视新闻-正文-排版",
+       "duration": "27:51",
+       "done": true,
+       "date": null
+      },
+      {
+       "n": 9,
+       "title": "HTML-CSS-央视新闻-正文-样式",
+       "duration": "11:31",
+       "done": true,
+       "date": null
+      },
+      {
+       "n": 10,
+       "title": "HTML-CSS-央视新闻-整体布局",
+       "duration": "31:04",
+       "done": true,
+       "date": null
+      },
+      {
+       "n": 11,
+       "title": "HTML-CSS-tlias案例-顶部导航栏",
+       "duration": "30:00",
+       "done": true,
+       "date": null
+      },
+      {
+       "n": 12,
+       "title": "HTML-CSS-表单标签",
+       "duration": "17:57",
+       "done": true,
+       "date": null
+      },
+      {
+       "n": 13,
+       "title": "HTML-CSS-表单项标签",
+       "duration": "17:37",
+       "done": true,
+       "date": null
+      },
+      {
+       "n": 14,
+       "title": "HTML-CSS-tlias案例-搜索表单区域",
+       "duration": "17:01",
+       "done": true,
+       "date": null
+      },
+      {
+       "n": 15,
+       "title": "HTML-CSS-tlias案例-底部版权区域",
+       "duration": "25:59",
+       "done": true,
+       "date": null
+      },
+      {
+       "n": 16,
+       "title": "HTML-CSS-课程总结",
+       "duration": "10:01",
+       "done": true,
+       "date": null
+      }
+     ]
+    },
+    {
+     "name": "JavaScript",
+     "range": [
+      17,
+      24
+     ],
+     "done": 8,
+     "count": 8,
+     "lessons": [
+      {
+       "n": 17,
+       "title": "JS-课程介绍",
+       "duration": "06:07",
+       "done": true,
+       "date": null
+      },
+      {
+       "n": 18,
+       "title": "JS-核心语法-引入方式",
+       "duration": "10:27",
+       "done": true,
+       "date": null
+      },
+      {
+       "n": 19,
+       "title": "JS-核心语法-变量&数据类型",
+       "duration": "22:32",
+       "done": true,
+       "date": null
+      },
+      {
+       "n": 20,
+       "title": "JS-核心语法-函数",
+       "duration": "12:18",
+       "done": true,
+       "date": null
+      },
+      {
+       "n": 21,
+       "title": "JS-核心语法-自定义对象&JSON",
+       "duration": "21:01",
+       "done": true,
+       "date": null
+      },
+      {
+       "n": 22,
+       "title": "JS-核心语法-DOM",
+       "duration": "18:47",
+       "done": true,
+       "date": null
+      },
+      {
+       "n": 23,
+       "title": "JS-事件监听-语法&常见事件",
+       "duration": "31:03",
+       "done": true,
+       "date": null
+      },
+      {
+       "n": 24,
+       "title": "JS-事件监听-常见事件(优化-JS模块化)",
+       "duration": "13:14",
+       "done": true,
+       "date": null
+      }
+     ]
+    },
+    {
+     "name": "Vue 基础",
+     "range": [
+      25,
+      28
+     ],
+     "done": 4,
+     "count": 4,
+     "lessons": [
+      {
+       "n": 25,
+       "title": "Vue-快速入门",
+       "duration": "26:10",
+       "done": true,
+       "date": "2026-11-10"
+      },
+      {
+       "n": 26,
+       "title": "Vue-常用指令-v-for",
+       "duration": "25:08",
+       "done": true,
+       "date": "2026-11-10"
+      },
+      {
+       "n": 27,
+       "title": "Vue-常用指令-v-bind&v-if&v-show",
+       "duration": "19:37",
+       "done": true,
+       "date": "2026-11-11"
+      },
+      {
+       "n": 28,
+       "title": "Vue-常用指令-v-model与v-on",
+       "duration": "25:33",
+       "done": true,
+       "date": "2026-11-11"
+      }
+     ]
+    },
+    {
+     "name": "Ajax",
+     "range": [
+      29,
+      30
+     ],
+     "done": 2,
+     "count": 2,
+     "lessons": [
+      {
+       "n": 29,
+       "title": "Ajax-入门",
+       "duration": "25:23",
+       "done": true,
+       "date": "2026-11-11"
+      },
+      {
+       "n": 30,
+       "title": "Ajax-案例",
+       "duration": "24:43",
+       "done": true,
+       "date": "2026-11-11"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "后端基础",
+   "modules": [
+    {
+     "name": "Maven 与单元测试",
+     "range": [
+      31,
+      39
+     ],
+     "done": 9,
+     "count": 9,
+     "lessons": [
+      {
+       "n": 31,
+       "title": "Maven-课程介绍",
+       "duration": "17:35",
+       "done": true,
+       "date": "2026-11-11"
+      },
+      {
+       "n": 32,
+       "title": "Maven-概述-介绍&安装",
+       "duration": "21:55",
+       "done": true,
+       "date": "2026-11-12"
+      },
+      {
+       "n": 33,
+       "title": "Maven-IDEA集成",
+       "duration": "23:58",
+       "done": true,
+       "date": "2026-11-12"
+      },
+      {
+       "n": 34,
+       "title": "Maven-依赖管理",
+       "duration": "26:18",
+       "done": true,
+       "date": "2026-11-12"
+      },
+      {
+       "n": 35,
+       "title": "单元测试-概述&入门",
+       "duration": "23:09",
+       "done": true,
+       "date": "2026-11-12"
+      },
+      {
+       "n": 36,
+       "title": "单元测试-断言&常见注解",
+       "duration": "27:35",
+       "done": true,
+       "date": "2026-11-12"
+      },
+      {
+       "n": 37,
+       "title": "单元测试-企业开发规范&AI生成单元测试",
+       "duration": "28:31",
+       "done": true,
+       "date": "2026-11-13"
+      },
+      {
+       "n": 38,
+       "title": "单元测试-Maven依赖范围",
+       "duration": "10:12",
+       "done": true,
+       "date": "2026-11-13"
+      },
+      {
+       "n": 39,
+       "title": "Maven-常见问题解决方案",
+       "duration": "05:38",
+       "done": true,
+       "date": "2026-11-13"
+      }
+     ]
+    },
+    {
+     "name": "Web 基础 · HTTP · 分层解耦",
+     "range": [
+      40,
+      49
+     ],
+     "done": 10,
+     "count": 10,
+     "lessons": [
+      {
+       "n": 40,
+       "title": "Web基础-课程安排",
+       "duration": "09:22",
+       "done": true,
+       "date": "2026-11-13"
+      },
+      {
+       "n": 41,
+       "title": "Web基础-SpringBootWeb入门-入门程序",
+       "duration": "28:16",
+       "done": true,
+       "date": "2026-11-13"
+      },
+      {
+       "n": 42,
+       "title": "Web基础-SpringBootWeb入门-入门解析",
+       "duration": "11:32",
+       "done": true,
+       "date": "2026-11-14"
+      },
+      {
+       "n": 43,
+       "title": "Web基础-HTTP协议-概述",
+       "duration": "10:11",
+       "done": true,
+       "date": "2026-11-14"
+      },
+      {
+       "n": 44,
+       "title": "Web基础-HTTP协议-请求协议",
+       "duration": "20:39",
+       "done": true,
+       "date": "2026-11-14"
+      },
+      {
+       "n": 45,
+       "title": "Web基础-HTTP协议-响应协议",
+       "duration": "25:41",
+       "done": true,
+       "date": "2026-11-14"
+      },
+      {
+       "n": 46,
+       "title": "Web基础-SpringBootWeb案例",
+       "duration": "38:42",
+       "done": true,
+       "date": "2026-11-17"
+      },
+      {
+       "n": 47,
+       "title": "Web基础-分层解耦-三层架构",
+       "duration": "22:28",
+       "done": true,
+       "date": "2026-11-17"
+      },
+      {
+       "n": 48,
+       "title": "Web基础-分层解耦-IOC与DI入门",
+       "duration": "18:17",
+       "done": true,
+       "date": "2026-11-17"
+      },
+      {
+       "n": 49,
+       "title": "Web基础-分层解耦-IOC&DI详解",
+       "duration": "41:53",
+       "done": true,
+       "date": "2026-11-17"
+      }
+     ]
+    },
+    {
+     "name": "MySQL",
+     "range": [
+      50,
+      61
+     ],
+     "done": 12,
+     "count": 12,
+     "lessons": [
+      {
+       "n": 50,
+       "title": "MySQL-课程介绍",
+       "duration": "13:30",
+       "done": true,
+       "date": "2026-11-17"
+      },
+      {
+       "n": 51,
+       "title": "MySQL-概述-安装&数据模型",
+       "duration": "27:06",
+       "done": true,
+       "date": "2026-11-19"
+      },
+      {
+       "n": 52,
+       "title": "MySQL-DDL-数据库操作&图形化工具",
+       "duration": "30:48",
+       "done": true,
+       "date": "2026-11-19"
+      },
+      {
+       "n": 53,
+       "title": "MySQL-DDL-表操作-创建表",
+       "duration": "30:27",
+       "done": true,
+       "date": "2026-11-19"
+      },
+      {
+       "n": 54,
+       "title": "MySQL-DDL-表操作-数据类型",
+       "duration": "20:25",
+       "done": true,
+       "date": "2026-11-19"
+      },
+      {
+       "n": 55,
+       "title": "MySQL-DDL-表操作-设计表案例",
+       "duration": "26:46",
+       "done": true,
+       "date": "2026-11-19"
+      },
+      {
+       "n": 56,
+       "title": "MySQL-DDL-表操作-查询-修改-删除",
+       "duration": "15:42",
+       "done": true,
+       "date": "2026-11-20"
+      },
+      {
+       "n": 57,
+       "title": "MySQL-DML-insert&update&delete",
+       "duration": "30:20",
+       "done": true,
+       "date": "2026-11-21"
+      },
+      {
+       "n": 58,
+       "title": "MySQL-DQL-基本查询",
+       "duration": "18:43",
+       "done": true,
+       "date": "2026-11-21"
+      },
+      {
+       "n": 59,
+       "title": "MySQL-DQL-条件查询",
+       "duration": "21:26",
+       "done": true,
+       "date": "2026-11-21"
+      },
+      {
+       "n": 60,
+       "title": "MySQL-DQL-分组查询",
+       "duration": "23:28",
+       "done": true,
+       "date": "2026-11-21"
+      },
+      {
+       "n": 61,
+       "title": "MySQL-DQL-排序查询&分页查询",
+       "duration": "19:59",
+       "done": true,
+       "date": "2026-11-21"
+      }
+     ]
+    },
+    {
+     "name": "JDBC",
+     "range": [
+      62,
+      64
+     ],
+     "done": 3,
+     "count": 3,
+     "lessons": [
+      {
+       "n": 62,
+       "title": "JDBC-入门程序",
+       "duration": "22:50",
+       "done": true,
+       "date": "2026-11-23"
+      },
+      {
+       "n": 63,
+       "title": "JDBC-执行DQL语句",
+       "duration": "21:09",
+       "done": true,
+       "date": "2026-11-23"
+      },
+      {
+       "n": 64,
+       "title": "JDBC-预编译SQL",
+       "duration": "21:51",
+       "done": true,
+       "date": "2026-11-24"
+      }
+     ]
+    },
+    {
+     "name": "Mybatis 与配置文件",
+     "range": [
+      65,
+      73
+     ],
+     "done": 9,
+     "count": 9,
+     "lessons": [
+      {
+       "n": 65,
+       "title": "Mybatis-入门程序",
+       "duration": "26:13",
+       "done": true,
+       "date": "2026-11-26"
+      },
+      {
+       "n": 66,
+       "title": "Mybatis-辅助配置&JDBC VS Mybatis",
+       "duration": "15:51",
+       "done": true,
+       "date": "2026-11-26"
+      },
+      {
+       "n": 67,
+       "title": "Mybatis-数据库连接池",
+       "duration": "15:41",
+       "done": true,
+       "date": "2026-11-26"
+      },
+      {
+       "n": 68,
+       "title": "Mybatis-增删改查-删除操作",
+       "duration": "16:07",
+       "done": true,
+       "date": "2026-11-26"
+      },
+      {
+       "n": 69,
+       "title": "Mybatis-增删改查-新增操作",
+       "duration": "09:12",
+       "done": true,
+       "date": "2026-11-27"
+      },
+      {
+       "n": 70,
+       "title": "Mybatis-增删改查-更新操作",
+       "duration": "06:44",
+       "done": true,
+       "date": "2026-11-27"
+      },
+      {
+       "n": 71,
+       "title": "Mybatis-增删改查-查询操作",
+       "duration": "20:49",
+       "done": true,
+       "date": "2026-11-27"
+      },
+      {
+       "n": 72,
+       "title": "Mybatis-XML映射配置",
+       "duration": "28:53",
+       "done": true,
+       "date": "2026-11-28"
+      },
+      {
+       "n": 73,
+       "title": "SpringBoot项目配置文件",
+       "duration": "23:20",
+       "done": true,
+       "date": "2026-11-30"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "后端实战 · Tlias",
+   "modules": [
+    {
+     "name": "准备工作 · 部门管理",
+     "range": [
+      74,
+      83
+     ],
+     "done": 1,
+     "count": 10,
+     "lessons": [
+      {
+       "n": 74,
+       "title": "准备工作-开发规范-开发模式",
+       "duration": "18:51",
+       "done": true,
+       "date": "2026-11-30"
+      },
+      {
+       "n": 75,
+       "title": "准备工作-开发规范-Restful",
+       "duration": "21:02",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 76,
+       "title": "准备工作-工程搭建",
+       "duration": "22:25",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 77,
+       "title": "部门管理-列表查询-接口开发",
+       "duration": "30:38",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 78,
+       "title": "部门管理-列表查询-结果封装",
+       "duration": "10:35",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 79,
+       "title": "部门管理-列表查询-前后端联调测试",
+       "duration": "23:24",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 80,
+       "title": "部门管理-删除部门-接口开发",
+       "duration": "32:05",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 81,
+       "title": "部门管理-新增部门-接口开发",
+       "duration": "21:07",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 82,
+       "title": "部门管理-修改部门-查询回显",
+       "duration": "19:26",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 83,
+       "title": "部门管理-修改部门-修改数据",
+       "duration": "20:58",
+       "done": false,
+       "date": null
+      }
+     ]
+    },
+    {
+     "name": "日志技术",
+     "range": [
+      84,
+      85
+     ],
+     "done": 0,
+     "count": 2,
+     "lessons": [
+      {
+       "n": 84,
+       "title": "日志技术-Logback入门程序",
+       "duration": "21:22",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 85,
+       "title": "日志技术-Logback配置文件&日志级别",
+       "duration": "30:59",
+       "done": false,
+       "date": null
+      }
+     ]
+    },
+    {
+     "name": "多表关系与多表查询",
+     "range": [
+      86,
+      92
+     ],
+     "done": 0,
+     "count": 7,
+     "lessons": [
+      {
+       "n": 86,
+       "title": "多表关系-一对多",
+       "duration": "33:13",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 87,
+       "title": "多表关系-一对一&多对多",
+       "duration": "16:29",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 88,
+       "title": "多表关系-多表设计案例",
+       "duration": "18:17",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 89,
+       "title": "多表查询-概述",
+       "duration": "13:44",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 90,
+       "title": "多表查询-内连接&外连接",
+       "duration": "26:59",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 91,
+       "title": "多表查询-子查询",
+       "duration": "27:15",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 92,
+       "title": "多表查询-案例",
+       "duration": "22:00",
+       "done": false,
+       "date": null
+      }
+     ]
+    },
+    {
+     "name": "员工管理 · 分页与新增",
+     "range": [
+      93,
+      100
+     ],
+     "done": 0,
+     "count": 8,
+     "lessons": [
+      {
+       "n": 93,
+       "title": "员工管理-准备工作",
+       "duration": "12:29",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 94,
+       "title": "员工管理-分页查询-原理分析",
+       "duration": "23:07",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 95,
+       "title": "员工管理-分页查询-代码实现",
+       "duration": "32:56",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 96,
+       "title": "员工管理-分页查询-PageHelper分页插件",
+       "duration": "30:33",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 97,
+       "title": "员工管理-条件分页查询-基本实现",
+       "duration": "33:58",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 98,
+       "title": "员工管理-条件分页查询-程序优化",
+       "duration": "36:35",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 99,
+       "title": "员工管理-新增员工-保存员工基本信息",
+       "duration": "30:16",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 100,
+       "title": "员工管理-新增员工-批量保存员工工作经历",
+       "duration": "32:25",
+       "done": false,
+       "date": null
+      }
+     ]
+    },
+    {
+     "name": "事务管理",
+     "range": [
+      101,
+      103
+     ],
+     "done": 0,
+     "count": 3,
+     "lessons": [
+      {
+       "n": 101,
+       "title": "事务管理-介绍与操作",
+       "duration": "19:36",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 102,
+       "title": "事务管理-Spring事务管理-介绍",
+       "duration": "15:52",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 103,
+       "title": "事务管理-Spring事务管理-进阶&事务四大特性",
+       "duration": "38:56",
+       "done": false,
+       "date": null
+      }
+     ]
+    },
+    {
+     "name": "文件上传 · 阿里云 OSS",
+     "range": [
+      104,
+      109
+     ],
+     "done": 0,
+     "count": 6,
+     "lessons": [
+      {
+       "n": 104,
+       "title": "文件上传-介绍",
+       "duration": "26:05",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 105,
+       "title": "文件上传-本地存储",
+       "duration": "19:48",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 106,
+       "title": "文件上传-阿里云OSS-准备工作",
+       "duration": "26:26",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 107,
+       "title": "文件上传-阿里云OSS-入门程序",
+       "duration": "15:51",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 108,
+       "title": "文件上传-阿里云OSS-案例集成",
+       "duration": "21:18",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 109,
+       "title": "文件上传-阿里云OSS-程序优化(@Value&@ConfigurationProperties)",
+       "duration": "21:18",
+       "done": false,
+       "date": null
+      }
+     ]
+    },
+    {
+     "name": "员工管理 · 删改 · 异常 · 统计",
+     "range": [
+      110,
+      119
+     ],
+     "done": 0,
+     "count": 10,
+     "lessons": [
+      {
+       "n": 110,
+       "title": "员工管理-删除员工-请求参数接收",
+       "duration": "16:50",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 111,
+       "title": "员工管理-删除员工-逻辑实现",
+       "duration": "13:29",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 112,
+       "title": "员工管理-修改员工-查询回显",
+       "duration": "31:36",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 113,
+       "title": "员工管理-修改员工-修改数据",
+       "duration": "22:09",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 114,
+       "title": "员工管理-修改员工-程序优化(动态更新)",
+       "duration": "12:40",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 115,
+       "title": "全局异常处理器",
+       "duration": "26:23",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 116,
+       "title": "员工信息统计-职位统计-分析",
+       "duration": "18:48",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 117,
+       "title": "员工信息统计-职位统计-实现",
+       "duration": "20:25",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 118,
+       "title": "员工信息统计-性别统计",
+       "duration": "15:40",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 119,
+       "title": "项目实战-需求说明",
+       "duration": "08:59",
+       "done": false,
+       "date": null
+      }
+     ]
+    },
+    {
+     "name": "登录认证 · JWT · Filter · 拦截器",
+     "range": [
+      120,
+      132
+     ],
+     "done": 0,
+     "count": 13,
+     "lessons": [
+      {
+       "n": 120,
+       "title": "登录认证-登录功能-实现",
+       "duration": "26:51",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 121,
+       "title": "登录校验-会话技术-介绍",
+       "duration": "13:16",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 122,
+       "title": "登录校验-会话技术-Cookie",
+       "duration": "18:59",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 123,
+       "title": "登录校验-会话技术-Session",
+       "duration": "15:00",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 124,
+       "title": "登录校验-会话技术-令牌方案",
+       "duration": "05:05",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 125,
+       "title": "登录校验-JWT-生成与校验",
+       "duration": "28:13",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 126,
+       "title": "登录校验-JWT-登录成功后下发令牌",
+       "duration": "12:47",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 127,
+       "title": "登录校验-Filter-入门",
+       "duration": "21:12",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 128,
+       "title": "登录校验-Filter-令牌校验Filter",
+       "duration": "27:50",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 129,
+       "title": "登录校验-Filter-详解",
+       "duration": "19:57",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 130,
+       "title": "登录校验-Interceptor-入门",
+       "duration": "19:06",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 131,
+       "title": "登录校验-Interceptor-令牌校验Interceptor",
+       "duration": "11:54",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 132,
+       "title": "登录校验-Interceptor-详解",
+       "duration": "19:34",
+       "done": false,
+       "date": null
+      }
+     ]
+    },
+    {
+     "name": "Spring AOP",
+     "range": [
+      133,
+      140
+     ],
+     "done": 0,
+     "count": 8,
+     "lessons": [
+      {
+       "n": 133,
+       "title": "SpringAOP-基础-AOP入门程序",
+       "duration": "28:18",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 134,
+       "title": "SpringAOP-基础-核心概念",
+       "duration": "17:34",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 135,
+       "title": "SpringAOP-进阶-通知类型",
+       "duration": "22:04",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 136,
+       "title": "SpringAOP-进阶-通知顺序",
+       "duration": "09:03",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 137,
+       "title": "SpringAOP-进阶-切入点表达式",
+       "duration": "28:31",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 138,
+       "title": "SpringAOP-进阶-连接点JoinPoint",
+       "duration": "10:57",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 139,
+       "title": "SpringAOP-案例-记录操作日志",
+       "duration": "27:47",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 140,
+       "title": "SpringAOP-案例-获取当前登录员工",
+       "duration": "31:02",
+       "done": false,
+       "date": null
+      }
+     ]
+    },
+    {
+     "name": "原理篇 · 自动配置",
+     "range": [
+      141,
+      147
+     ],
+     "done": 0,
+     "count": 7,
+     "lessons": [
+      {
+       "n": 141,
+       "title": "原理篇-SpringBoot配置优先级",
+       "duration": "22:13",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 142,
+       "title": "原理篇-Bean管理",
+       "duration": "39:32",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 143,
+       "title": "原理篇-起步依赖原理",
+       "duration": "04:02",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 144,
+       "title": "原理篇-自动配置-两种方案",
+       "duration": "34:27",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 145,
+       "title": "原理篇-自动配置-源码跟踪",
+       "duration": "22:30",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 146,
+       "title": "原理篇-自动配置-源码跟踪(@Conditional)",
+       "duration": "18:07",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 147,
+       "title": "原理篇-自动配置-自定义starter",
+       "duration": "37:04",
+       "done": false,
+       "date": null
+      }
+     ]
+    },
+    {
+     "name": "Maven 高级 · 后端总结",
+     "range": [
+      148,
+      152
+     ],
+     "done": 0,
+     "count": 5,
+     "lessons": [
+      {
+       "n": 148,
+       "title": "Maven高级-分模块设计与开发",
+       "duration": "25:46",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 149,
+       "title": "Maven高级-继承",
+       "duration": "37:22",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 150,
+       "title": "Maven高级-聚合",
+       "duration": "13:25",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 151,
+       "title": "Maven高级-私服",
+       "duration": "29:33",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 152,
+       "title": "Web后端开发-总结",
+       "duration": "06:39",
+       "done": false,
+       "date": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "前端实战",
+   "modules": [
+    {
+     "name": "Vue 工程化 · ElementPlus",
+     "range": [
+      153,
+      159
+     ],
+     "done": 0,
+     "count": 7,
+     "lessons": [
+      {
+       "n": 153,
+       "title": "Vue工程化-介绍&环境准备",
+       "duration": "18:03",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 154,
+       "title": "Vue工程化-vue项目介绍&开发流程",
+       "duration": "36:44",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 155,
+       "title": "Vue工程化-API风格&案例",
+       "duration": "40:49",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 156,
+       "title": "ElementPlus-快速入门",
+       "duration": "22:31",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 157,
+       "title": "ElementPlus-表格组件&分页组件",
+       "duration": "31:48",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 158,
+       "title": "ElementPlus-对话框组件&表单组件",
+       "duration": "28:39",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 159,
+       "title": "ElementPlus-案例",
+       "duration": "38:42",
+       "done": false,
+       "date": null
+      }
+     ]
+    },
+    {
+     "name": "Tlias 前端页面",
+     "range": [
+      160,
+      181
+     ],
+     "done": 0,
+     "count": 22,
+     "lessons": [
+      {
+       "n": 160,
+       "title": "Tlias案例-准备工作",
+       "duration": "23:52",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 161,
+       "title": "Tlias案例-整体布局-动态菜单(VueRouter)",
+       "duration": "43:06",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 162,
+       "title": "Tlias案例-整体布局-动态菜单(嵌套路由)",
+       "duration": "21:51",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 163,
+       "title": "Tlias案例-部门管理-列表查询",
+       "duration": "34:02",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 164,
+       "title": "Tlias案例-部门管理-列表查询-程序优化",
+       "duration": "35:32",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 165,
+       "title": "Tlias案例-部门管理-新增部门",
+       "duration": "51:05",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 166,
+       "title": "Tlias案例-部门管理-修改&删除部门",
+       "duration": "29:12",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 167,
+       "title": "Tlias案例-员工管理-列表查询-搜索栏",
+       "duration": "21:12",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 168,
+       "title": "Tlias案例-员工管理-列表查询-搜索栏-watch侦听",
+       "duration": "26:53",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 169,
+       "title": "Tlias案例-员工管理-列表查询-表格",
+       "duration": "24:33",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 170,
+       "title": "Tlias案例-员工管理-列表查询-页面交互",
+       "duration": "19:18",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 171,
+       "title": "Tlias案例-员工管理-新增员工-页面布局(引入)",
+       "duration": "18:44",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 172,
+       "title": "Tlias案例-员工管理-新增员工-页面布局(展示优化)",
+       "duration": "25:52",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 173,
+       "title": "Tlias案例-员工管理-新增员工-页面交互(工作经历)",
+       "duration": "30:01",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 174,
+       "title": "Tlias案例-员工管理-新增员工-页面交互(保存员工)",
+       "duration": "32:28",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 175,
+       "title": "Tlias案例-员工管理-修改员工-修改数据",
+       "duration": "22:07",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 176,
+       "title": "Tlias案例-员工管理-删除员工-批量删除",
+       "duration": "24:45",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 177,
+       "title": "Tlias案例-登录-登录功能实现",
+       "duration": "22:00",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 178,
+       "title": "Tlias案例-登录-携带令牌访问服务端",
+       "duration": "24:56",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 179,
+       "title": "Tlias案例-登录-响应401跳转登录页面",
+       "duration": "13:03",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 180,
+       "title": "Tlias案例-退出-功能实现",
+       "duration": "15:12",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 181,
+       "title": "Tlias案例-打包部署",
+       "duration": "20:23",
+       "done": false,
+       "date": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "部署上线",
+   "modules": [
+    {
+     "name": "Linux",
+     "range": [
+      182,
+      190
+     ],
+     "done": 0,
+     "count": 9,
+     "lessons": [
+      {
+       "n": 182,
+       "title": "Linux-概述-介绍&系统安装",
+       "duration": "27:49",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 183,
+       "title": "Linux-概述-远程连接&目录结构",
+       "duration": "14:25",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 184,
+       "title": "Linux-常用命令-目录&文件操作命令",
+       "duration": "37:23",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 185,
+       "title": "Linux-常用命令-拷贝移动&打包压缩命令",
+       "duration": "24:31",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 186,
+       "title": "Linux-常用命令-文本编辑&查找命令",
+       "duration": "26:42",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 187,
+       "title": "Linux-软件安装-JDK安装",
+       "duration": "16:06",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 188,
+       "title": "Linux-软件安装-MySQL安装&防火墙",
+       "duration": "34:25",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 189,
+       "title": "Linux-软件安装-Nginx安装",
+       "duration": "12:20",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 190,
+       "title": "Linux-项目部署",
+       "duration": "34:49",
+       "done": false,
+       "date": null
+      }
+     ]
+    },
+    {
+     "name": "Docker · 完结",
+     "range": [
+      191,
+      200
+     ],
+     "done": 0,
+     "count": 10,
+     "lessons": [
+      {
+       "n": 191,
+       "title": "Docker-入门-MySQL安装",
+       "duration": "28:03",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 192,
+       "title": "Docker-入门-命令解读",
+       "duration": "11:25",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 193,
+       "title": "Docker-核心-常见命令",
+       "duration": "28:47",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 194,
+       "title": "Docker-核心-数据卷挂载",
+       "duration": "25:01",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 195,
+       "title": "Docker-核心-本地目录挂载",
+       "duration": "23:24",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 196,
+       "title": "Docker-核心-自定义镜像",
+       "duration": "31:49",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 197,
+       "title": "Docker-核心-网络",
+       "duration": "16:06",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 198,
+       "title": "Docker-部署-服务端&前端部署",
+       "duration": "31:52",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 199,
+       "title": "Docker-部署-DockerCompose",
+       "duration": "30:01",
+       "done": false,
+       "date": null
+      },
+      {
+       "n": 200,
+       "title": "Web开发-完结",
+       "duration": "02:19",
+       "done": false,
+       "date": null
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "days": [
+  {
+   "date": "2026-11-30",
+   "lessons": [
+    73,
+    74
+   ]
+  },
+  {
+   "date": "2026-11-28",
+   "lessons": [
+    72
+   ]
+  },
+  {
+   "date": "2026-11-27",
+   "lessons": [
+    69,
+    70,
+    71
+   ]
+  },
+  {
+   "date": "2026-11-26",
+   "lessons": [
+    65,
+    66,
+    67,
+    68
+   ]
+  },
+  {
+   "date": "2026-11-24",
+   "lessons": [
+    64
+   ]
+  },
+  {
+   "date": "2026-11-23",
+   "lessons": [
+    62,
+    63
+   ]
+  },
+  {
+   "date": "2026-11-21",
+   "lessons": [
+    57,
+    58,
+    59,
+    60,
+    61
+   ]
+  },
+  {
+   "date": "2026-11-20",
+   "lessons": [
+    56
+   ]
+  },
+  {
+   "date": "2026-11-19",
+   "lessons": [
+    51,
+    52,
+    53,
+    54,
+    55
+   ]
+  },
+  {
+   "date": "2026-11-17",
+   "lessons": [
+    46,
+    47,
+    48,
+    49,
+    50
+   ]
+  },
+  {
+   "date": "2026-11-14",
+   "lessons": [
+    42,
+    43,
+    44,
+    45
+   ]
+  },
+  {
+   "date": "2026-11-13",
+   "lessons": [
+    37,
+    38,
+    39,
+    40,
+    41
+   ]
+  },
+  {
+   "date": "2026-11-12",
+   "lessons": [
+    32,
+    33,
+    34,
+    35,
+    36
+   ]
+  },
+  {
+   "date": "2026-11-11",
+   "lessons": [
+    27,
+    28,
+    29,
+    30,
+    31
+   ]
+  },
+  {
+   "date": "2026-11-10",
+   "lessons": [
+    25,
+    26
+   ]
+  }
+ ]
+}
