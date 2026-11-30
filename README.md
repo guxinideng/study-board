@@ -122,6 +122,8 @@ cp deploy/progress-push.sh ~/bin/   # 每晚脚本有改动时
 
 新加的表启动时自动建，不用手动跑 SQL。
 
+旧打卡板上的每日一题、问 AI 的对话和每周目标在 `deploy/import-from-board.sql` 里，新版启动过一次后导一次：`mysql --defaults-file=~/.my.cnf study_board < deploy/import-from-board.sql`。重复导没关系，库里已有的不会被覆盖。
+
 ## 关于 HTTP
 
 直接用 `http://IP:8088` 时，登录密码和 cookie 是明文传的，在公共 Wi-Fi 下可能被截获。有域名的话用 `deploy/nginx.conf` 反代并上 HTTPS，然后安全组里关掉 8088。
