@@ -422,6 +422,19 @@ html.over-ai .sheet{z-index:32}
   html.dock .sh-body{padding-top:16px}
   html.dock .sh-tools{top:14px}
 }
+/* 电脑上的弹窗（列表视图、AI 页里看详情）：放在屏幕正中，比手机的底部弹层大一号。格子视图的侧栏不受影响 */
+@media (min-width:900px){
+  html:not(.dock) .sheet{top:0;bottom:0;margin:auto;width:min(800px,calc(100vw - 80px));max-width:none;height:fit-content;min-height:min(600px,84vh);max-height:90vh;border-radius:18px;box-shadow:0 24px 70px -12px rgba(0,0,0,.35);opacity:0;visibility:hidden;transform:translateY(14px) scale(.97)}
+  html:not(.dock) .sheet.open{opacity:1;visibility:visible;transform:none;transition:transform .22s cubic-bezier(.2,.9,.3,1),opacity .18s ease}
+  html:not(.dock) .sheet.closing{transition:transform .18s ease,opacity .18s ease,visibility 0s .18s}
+  html:not(.dock) .sheet::after,html:not(.dock) .grab{display:none}
+  html:not(.dock) .sh-body{flex:1 1 auto;padding:26px 34px 22px}
+  html:not(.dock) .sh-foot{padding:16px 34px 20px}
+  html:not(.dock) .sheet .hrow h3{font-size:24px}
+  html:not(.dock) .sheet .sec h4{font-size:13px}
+  html:not(.dock) .sheet .sec p,html:not(.dock) .sheet .sec summary{font-size:16px}
+  html:not(.dock) .sheet .sec{margin-top:18px}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .gate{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background-color:var(--bg);background-image:radial-gradient(var(--dot) 1px,transparent 1.2px);background-size:18px 18px}
 .gate form{width:min(340px,100%);background:var(--paper);border-radius:14px;box-shadow:var(--shadow);padding:26px 24px 22px;display:flex;flex-direction:column;gap:12px}
@@ -1668,7 +1681,7 @@ function closeSheet(fromPop){
   const sh = $("sheet"), body = $("shBody"), sc = $("scrim"), grab = $("shGrab");
   let armed = false, drag = false, inBody = false, y0 = 0, dy = 0, lastY = 0, lastT = 0, v = 0;
   const begin = y => { drag = true; y0 = y; sh.style.transition = "none"; };
-  const start = (y, target) => { if (wide()) return; armed = true; drag = false; dy = 0; v = 0; lastY = y; lastT = performance.now(); y0 = y; inBody = body.contains(target); if (grab.contains(target)) begin(y); };
+  const start = (y, target) => { if (WIDE.matches) return; armed = true; drag = false; dy = 0; v = 0; lastY = y; lastT = performance.now(); y0 = y; inBody = body.contains(target); if (grab.contains(target)) begin(y); };
   const move = (y, e) => {
     if (!armed || !sheetOpen) return;
     if (!drag){
