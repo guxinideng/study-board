@@ -2,10 +2,10 @@
  "course": "黑马程序员新版 JavaWeb + AI",
  "updated": "2026-11-30",
  "total": 200,
- "done": 74,
- "weeklyGoal": 22,
- "thisWeek": 2,
- "next": 75,
+ "done": 76,
+ "weeklyGoal": 20,
+ "thisWeek": 4,
+ "next": 77,
  "phases": [
   {
    "name": "前端基础",
@@ -636,7 +636,7 @@
       74,
       83
      ],
-     "done": 1,
+     "done": 3,
      "count": 10,
      "lessons": [
       {
@@ -650,15 +650,15 @@
        "n": 75,
        "title": "准备工作-开发规范-Restful",
        "duration": "21:02",
-       "done": false,
-       "date": null
+       "done": true,
+       "date": "2026-11-30"
       },
       {
        "n": 76,
        "title": "准备工作-工程搭建",
        "duration": "22:25",
-       "done": false,
-       "date": null
+       "done": true,
+       "date": "2026-11-30"
       },
       {
        "n": 77,
@@ -1702,7 +1702,9 @@
    "date": "2026-11-30",
    "lessons": [
     73,
-    74
+    74,
+    75,
+    76
    ]
   },
   {
