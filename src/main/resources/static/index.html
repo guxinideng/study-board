@@ -387,6 +387,7 @@ html.over-ai .sheet{z-index:32}
 .ai-body{flex:1;min-height:0;display:flex;justify-content:center;padding:8px max(16px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 .ai-body .ask{flex:1;max-width:1000px;min-height:0;border-top:0;margin:0;padding:0}
 .ai-body .ask>h4{display:none}
+.pend{position:fixed;z-index:40;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:calc(100% - 24px);padding:6px 11px;border-radius:999px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--week),0 4px 14px rgba(0,0,0,.12);font-size:12px;color:var(--muted);pointer-events:none}
 .ai-mem{font-size:12px;color:var(--faint);flex:none}
 .ai-mem summary{cursor:pointer;text-align:center;padding:2px 0}
 .ai-mem p{margin:6px 0 0;padding:10px 14px;border-radius:10px;background:var(--band);color:var(--muted);font-size:13px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -546,34 +547,135 @@ html.over-ai .sheet{z-index:32}
       if (!r.ok){ let m = ""; try { m = (await r.json()).error || ""; } catch(_){} throw new Error(m || "进不去，再试一次"); }
       $("gate").hidden = true; $("gatePw").value = "";
       const w = gateWait; gateWait = null; if (w) w.done();
-      refetchAll();
+      syncNow();
     } catch(err){ $("gateErr").textContent = err.message === "Failed to fetch" ? "没连上服务器" : err.message; $("gatePw").select(); }
     finally { go.disabled = false; }
   };
 
   async function call(method, path, body){
-    let r;
-    try { r = await fetch(path, {method, credentials:"same-origin", headers: body !== undefined ? {"Content-Type":"application/json"} : {}, body: body !== undefined ? JSON.stringify(body) : undefined}); }
-    catch(e){ throw {code:"unavailable"}; }
-    if (r.status === 401){ showGate(); throw {code:"unavailable"}; }
-    if (r.status === 404 && method === "GET") return null;
-    if (!r.ok){ let m = ""; try { m = (await r.json()).error || ""; } catch(_){} throw {code: r.status === 400 ? "rejected" : "unavailable", message:m}; }
-    return r.status === 204 ? null : r.json();
+    let r, j = null;
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 15000);
+    try {
+      try { r = await fetch(path, {method, credentials:"same-origin", signal:ac.signal, headers: body !== undefined ? {"Content-Type":"application/json"} : {}, body: body !== undefined ? JSON.stringify(body) : undefined}); }
+      catch(e){ throw {code:"unavailable"}; }
+      if (r.status === 401){ showGate(); throw {code:"unavailable", status:401}; }
+      if (r.status === 404 && (method === "GET" || method === "DELETE")) return null;
+      if (!r.ok){ let m = ""; try { m = (await r.json()).error || ""; } catch(_){} throw {code: r.status === 400 ? "rejected" : "unavailable", status:r.status, message:m}; }
+      if (r.status !== 204){ try { j = await r.json(); } catch(e){ throw {code:"unavailable"}; } }
+      return j;
+    } finally { clearTimeout(t); }
   }
 
-  const snapOf = c => ({docs:[...(cache.get(c) || new Map())].map(([id, v]) => ({id, data:() => v})), metadata:{fromCache:false}});
-  const fire = c => (subs.get(c) || []).forEach(s => { try { s.cb(snapOf(c)); } catch(e){ console.error(e); } });
+  // ---- 本地暂存：写入先记在浏览器里，连得上再传；没传上的隔一会儿重试，刷新或重开也不丢 ----
+  // 打卡（lessons）页面另有自己的待发队列，这里不重复收
+  const memStore = new Map();
+  const keep = {
+    get(k){ try { const v = localStorage.getItem(k); if (v != null) return JSON.parse(v); } catch(e){} return memStore.has(k) ? memStore.get(k) : undefined; },
+    set(k, v){ memStore.set(k, v); try { localStorage.setItem(k, JSON.stringify(v)); memStore.delete(k); } catch(e){} },
+    del(k){ memStore.delete(k); try { localStorage.removeItem(k); } catch(e){} }
+  };
+  const QKEY = "sync.queue.v1";
+  const readQ = () => { const q = keep.get(QKEY); return Array.isArray(q) ? q : []; };
+  let writes = 0;   // 读取途中有写入时，那次读到的可能是旧的
+  const writeQ = q => { writes++; keep.set(QKEY, q); paintPending(); };
+  function addOp(kind, url, body, base){
+    let q = readQ(); const old = q.find(o => o.url === url);
+    if (old && old.base) base = old.base;
+    if (old && kind === "update"){ body = Object.assign({}, old.body, body); kind = old.kind === "update" ? "update" : "set"; }
+    q = q.filter(o => o.url !== url);   // 同一项只留最新的一次
+    q.push({kind, url, body, base, v: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), at: Date.now()});
+    let ev = q.filter(o => o.kind === "event").length - 300;
+    if (ev > 0) q = q.filter(o => o.kind !== "event" || ev-- <= 0);
+    writeQ(q);
+  }
+  const METHOD = {set:"PUT", update:"PATCH", delete:"DELETE", event:"POST"};
+  const dropped = new Set();
+  // 两边对不上时按“完成”算：只有这台设备亲手取消的才去掉
+  async function send(op){
+    if (op.url.startsWith("/api/store/hands/") && op.base){
+      const srvDone = ((await call("GET", op.url)) || {}).done || [], mine = (op.body && op.body.done) || [];
+      const all = new Set(srvDone);
+      mine.forEach(k => { if (!op.base.includes(k)) all.add(k); });
+      op.base.forEach(k => { if (!mine.includes(k)) all.delete(k); });
+      return all.size ? call("PUT", op.url, {done:[...all].sort((a,b) => a - b), at:(op.body && op.body.at) || new Date().toISOString()}) : call("DELETE", op.url);
+    }
+    if (op.url.startsWith("/api/store/quiz/") && op.kind === "set" && !op.body.seen){
+      if (await call("GET", op.url)) return;   // 当天的题服务器上已经有了（可能还看过了），不盖掉
+    }
+    return call(METHOD[op.kind], op.url, op.body);
+  }
+  async function run(){
+    const skip = new Set();
+    for (;;){
+      if (gateWait) return;
+      const op = readQ().find(o => !skip.has(o.v)); if (!op) return;
+      try { await send(op); }
+      catch(e){
+        if ([400, 413, 422].includes(e.status)){   // 服务器明确不收，重试也没用，别堵住后面的
+          dropped.add(op.url); console.warn("这条服务器不收，丢掉了", op.url, e.message);
+        } else if (e.status === 500){ skip.add(op.v); continue; }
+        else return;   // 没网、超时、网关错误、要登录：整队等下次
+      }
+      writeQ(readQ().filter(o => o.v !== op.v));
+    }
+  }
+  let chain = Promise.resolve();
+  const drain = () => chain = chain.then(() => navigator.locks ? navigator.locks.request("board-sync", run) : run()).catch(e => console.error(e));
+  function paintPending(){
+    const n = readQ().filter(o => o.kind !== "event");
+    let tag = $("pend");
+    clearTimeout(paintPending.t);
+    if (!n.length){ if (tag) tag.hidden = true; return; }
+    paintPending.t = setTimeout(() => {   // 正常情况一两秒就传完了，不闪出来
+      if (!tag){ tag = document.createElement("div"); tag.id = "pend"; tag.className = "pend"; tag.setAttribute("role","status"); document.body.append(tag); }
+      const m = readQ().filter(o => o.kind !== "event").length;
+      tag.textContent = `${m} 项改动先存在本机，连上后自动上传`; tag.hidden = !m;
+    }, 3000);
+  }
+
+  const snapOf = (c, fromCache) => ({docs:[...(cache.get(c) || new Map())].map(([id, v]) => ({id, data:() => v})), metadata:{fromCache:!!fromCache}});
+  const fire = (c, fromCache) => (subs.get(c) || []).forEach(s => { try { s.cb(snapOf(c, fromCache)); } catch(e){ console.error(e); } });
+  const stale = new Set();   // 现在显示的是本机旧数据的集合
+  // 读回来的数据上面盖一层还没传上去的改动
+  function overlay(c, m){
+    const pre = `/api/store/${c}/`;
+    readQ().forEach(o => {
+      if (!o.url.startsWith(pre)) return;
+      const id = decodeURIComponent(o.url.slice(pre.length));
+      if (o.kind === "delete") m.delete(id); else m.set(id, o.kind === "update" ? Object.assign({}, m.get(id), o.body) : o.body);
+    });
+    return m;
+  }
+  const colKey = c => "sync.col." + c;
   async function fetchCol(c){
+    const before = writes;
     try {
       const r = await call("GET", "/api/store/" + c);
-      cache.set(c, new Map((r && r.docs || []).map(d => [d.id, d.data])));
-      fire(c);
-    } catch(e){ (subs.get(c) || []).forEach(s => s.err && s.err(e)); }
+      if (writes !== before && cache.has(c)) return;   // 下一轮再读
+      const m = overlay(c, new Map((r && r.docs || []).map(d => [d.id, d.data])));
+      const same = cache.has(c) && !stale.has(c) && JSON.stringify([...cache.get(c)]) === JSON.stringify([...m]);
+      cache.set(c, m); stale.delete(c); if (c !== "lessons") keep.set(colKey(c), [...m]);
+      if (!same) fire(c);
+    } catch(e){
+      if (cache.has(c)) return;
+      const old = c !== "lessons" && keep.get(colKey(c));
+      if (old){ cache.set(c, overlay(c, new Map(old))); stale.add(c); fire(c, true); return; }
+      (subs.get(c) || []).forEach(s => s.err && s.err(e));
+    }
   }
   function refetchAll(){ subs.forEach((_, c) => fetchCol(c)); }
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && !gateWait) refetchAll(); });
+  // 每 10 秒补传一次没传上的；每 30 秒把服务器上的新内容同步下来
+  async function syncNow(){
+    await drain();
+    if (gateWait || document.visibilityState !== "visible") return;
+    refetchAll(); window.dispatchEvent(new Event("board-sync"));
+  }
+  let tick = 0;
+  setInterval(() => { if (++tick % 3 === 0) syncNow(); else if (readQ().length && !gateWait) drain(); }, 10000);
+  window.addEventListener("online", syncNow);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && !gateWait) syncNow(); });
 
-  function local(c, id, fn){ const m = cache.get(c); if (!m) return; fn(m); fire(c); }
+  function local(c, id, fn){ const m = cache.get(c); if (!m) return; fn(m); if (c !== "lessons") keep.set(colKey(c), [...m]); fire(c, stale.has(c)); }
   const split = p => { const i = p.indexOf("/"); return [p.slice(0, i), p.slice(i + 1)]; };
 
   const db = {
@@ -581,24 +683,45 @@ html.over-ai .sheet{z-index:32}
       onSnapshot(cb, err){
         if (!subs.has(c)) subs.set(c, []);
         subs.get(c).push({cb, err});
-        if (cache.has(c)) setTimeout(() => cb(snapOf(c)), 0); else fetchCol(c);
+        if (cache.has(c)) setTimeout(() => cb(snapOf(c, stale.has(c))), 0); else fetchCol(c);
         return () => { const a = subs.get(c) || []; const i = a.findIndex(s => s.cb === cb); if (i >= 0) a.splice(i, 1); };
       }
     }),
     doc(path){
       if (path.startsWith("ev/")){
         const [, day, , id] = path.split("/");
-        return { set: data => call("POST", `/api/events/${day}/${id}`, data) };
+        return { async set(data){ addOp("event", `/api/events/${day}/${id}`, data); drain(); } };
       }
-      const [c, id] = split(path), url = `/api/store/${c}/${encodeURIComponent(id)}`;
+      const [c, id] = split(path), url = `/api/store/${c}/${encodeURIComponent(id)}`, docKey = "sync.doc." + path;
+      // 先记到本机、界面立刻生效；服务器真收到了 set() 才算成功，没收到就报错但内容留在队里
+      async function write(kind, data, apply){
+        if (c === "lessons"){ await call(METHOD[kind], url, data); local(c, id, apply); return; }
+        const base = c === "hands" ? [...(((cache.get(c) || new Map()).get(id) || {}).done || [])] : undefined;
+        dropped.delete(url); addOp(kind, url, data, base); local(c, id, apply);
+        if (kind === "delete") keep.del(docKey); else keep.set(docKey, kind === "update" ? Object.assign({}, keep.get(docKey), data) : data);
+        await drain();
+        if (dropped.has(url)) throw {code:"rejected"};
+        if (readQ().some(o => o.url === url)) throw {code:"unavailable"};
+      }
       return {
-        async get(){ const v = await call("GET", url); return {exists: v != null, data: () => v}; },
+        async get(){
+          if (c === "lessons"){ const v = await call("GET", url); return {exists: v != null, data: () => v}; }   // 打卡要问服务器现在的值
+          const op = () => readQ().find(o => o.url === url);
+          let p = op();
+          if (p && p.kind !== "update") return {exists: p.kind !== "delete", data: () => p.body};
+          let v;
+          try { v = await call("GET", url); if (v == null) keep.del(docKey); else keep.set(docKey, v); }
+          catch(e){ v = keep.get(docKey); if (v === undefined) throw e; }
+          p = op();
+          if (p) v = p.kind === "delete" ? null : p.kind === "update" ? Object.assign({}, v, p.body) : p.body;
+          return {exists: v != null, data: () => v};
+        },
         onSnapshot(cb, err){
           return db.collection(c).onSnapshot(s => { const d = s.docs.find(x => x.id === id); cb({exists:!!d, data:() => d ? d.data() : undefined}); }, err);
         },
-        async set(data){ await call("PUT", url, data); local(c, id, m => m.set(id, data)); },
-        async update(data){ await call("PATCH", url, data); local(c, id, m => m.set(id, Object.assign({}, m.get(id), data))); },
-        async delete(){ await call("DELETE", url); local(c, id, m => m.delete(id)); }
+        set: data => write("set", data, m => m.set(id, data)),
+        update: data => write("update", data, m => m.set(id, Object.assign({}, m.get(id), data))),
+        delete: () => write("delete", undefined, m => m.delete(id))
       };
     }
   };
@@ -607,6 +730,7 @@ html.over-ai .sheet{z-index:32}
   const HINT = {bad_key:"服务器上的 DeepSeek key 不对。", no_balance:"DeepSeek 余额不够了。", rate_limited:"问得太密了，过一会儿再问。"};
   async function sample(input, {signal, onText, onTool} = {}){
     const [rules, ...rest] = input;
+    await Promise.race([drain(), new Promise(ok => setTimeout(ok, 4000))]);
     let r;
     try { r = await fetch("/api/ai/chat", {method:"POST", credentials:"same-origin", signal, headers:{"Content-Type":"application/json"}, body:JSON.stringify({context:rules.content, messages:rest})}); }
     catch(e){ throw {code: signal && signal.aborted ? "cancelled" : "network"}; }
@@ -633,7 +757,7 @@ html.over-ai .sheet{z-index:32}
 
   const user = {can: async () => true};
   window.boardApi = {use: async name => {
-    if (name === "db"){ if (gateWait) await gateWait; else { try { await call("GET", "/api/store/settings"); } catch(e){} if (gateWait) await gateWait; } return db; }
+    if (name === "db"){ if (gateWait) await gateWait; else { try { await call("GET", "/api/store/settings"); } catch(e){} if (gateWait) await gateWait; } paintPending(); drain(); return db; }
     if (name === "sample") return sample;
     if (name === "aiStatus") return () => call("GET", "/api/ai/status");
     if (name === "aiCompact") return () => call("POST", "/api/ai/compact");
@@ -933,6 +1057,8 @@ function tipNode(t){
 let done = new Map();   // 节号 -> {date|null}，= 服务器上的 srv 叠上还没写完的 outbox
 let srv = new Map();    // 最近一次从服务器读到的
 let outbox = new Map(); // 节号 -> 日期 | null（取消）；写成功才删，存 localStorage，刷新后接着发
+let cancelBase = {};    // 节号 -> 点取消时服务器上记的学完日期
+try { cancelBase = JSON.parse(localStorage.getItem("outbox.base") || "{}") || {}; } catch(e){}
 let pending = new Set();
 let goal = DEFAULT_GOAL;
 let db = null, writable = false, loaded = false, haveData = false;
@@ -1208,7 +1334,7 @@ function flipQuiz(){
   const t = today(), rec = quizLog.get(t);
   if (quizFlip) logEv("flip", {id:box.dataset.id});
   if (quizFlip && rec && rec.id === box.dataset.id && !rec.seen && db && writable){
-    rec.seen = true; db.doc("quiz/"+t).update({seen:true, seenAt:new Date().toISOString()}).catch(()=>{ rec.seen = false; });
+    rec.seen = true; db.doc("quiz/"+t).update({seen:true, seenAt:new Date().toISOString()}).catch(()=>{});
   }
 }
 $("quiz").onclick = e => { if (!e.target.closest(".qx")) flipQuiz(); };
@@ -1224,7 +1350,7 @@ function saveNote(id, text){
     delete noteTimers[id];
     if (!db || !writable) return;
     const r = text.trim() ? db.doc("qnote/"+id).set({text, at:new Date().toISOString()}) : db.doc("qnote/"+id).delete();
-    r.catch(() => toast("笔记没存上，过会儿再改一下试试"));
+    r.catch(() => {});
   }, 700);
 }
 function quizRules(id, n){
@@ -1306,7 +1432,6 @@ const within = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(()
 const PERM = ["invalid_argument","not_granted","permission_denied","not_writer"];
 function writeErr(e){
   if (e && PERM.includes(e.code)){ writable=false; showBanner("你在这里只能看，不能打卡。"); renderNext(); }
-  else showBanner("这次没存上。", () => { showBanner(""); setGoal(goal, true); });
 }
 let flushing = false;
 async function flush(){
@@ -1321,6 +1446,15 @@ async function flush(){
         if (i) await sleep([1000,3000,8000][i-1]);
         if (!outbox.has(n) || outbox.get(n) !== d){ ok = true; break; }
         try {
+          if (d === null){
+            const now = await within(db.doc("lessons/"+n).get(), 15000);
+            if (now.exists && (now.data() || {}).date !== cancelBase[n]){   // 别处在这之后又记成完成了
+              if (outbox.get(n) === d) outbox.delete(n);
+              srv.set(n, {date:(now.data() || {}).date}); delete cancelBase[n];
+              saveOutbox(); saveCache(); recompute(); render(); toast(`第 ${n} 节在别处记成学完了，按学完算`);
+              ok = true; break;
+            }
+          }
           await within(d === null ? db.doc("lessons/"+n).delete() : db.doc("lessons/"+n).set({n, date:d, at:new Date().toISOString()}), 15000);
           ok = true;
           if (d === null) srv.delete(n); else srv.set(n, {date:d});
@@ -1340,6 +1474,7 @@ async function flush(){
   else if (!outbox.size) showBanner("");
 }
 window.addEventListener("online", () => flush());
+setInterval(() => { if (outbox.size) flush(); }, 20000);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") flush(); });
 // 使用记录：每个动作一条，存在 ev/<日期>/items/<时间戳>，后台按天汇总
 let evSeq = 0;
@@ -1358,6 +1493,10 @@ function mark(n, date){
 }
 function unmark(n){
   if (!db || !writable) return;
+  if (!outbox.has(n) || outbox.get(n) !== null){   // 记下取消时看到的服务器状态
+    const s = srv.get(n); if (s) cancelBase[n] = s.date; else delete cancelBase[n];
+    try { localStorage.setItem("outbox.base", JSON.stringify(cancelBase)); } catch(e){}
+  }
   outbox.set(n, null); saveOutbox(); recompute();
   fx = {n, dir:-1}; render(); flush(); logEv("uncheck", {n});
 }
@@ -1523,7 +1662,7 @@ const pageAsk = () => askSec("A", {rules:aiPageRules, chips:AI_CHIPS, keepChips:
 // 更早的对话由服务器压缩成记忆。保存、压缩、清空排成一队，免得互相覆盖
 let aiMem = "", aiMemFetched = false, aiCompact = null, aiQueue = Promise.resolve(), aiGen = 0;
 const aiLater = job => { aiQueue = aiQueue.then(job).catch(() => {}); };
-function saveAiChat(turns){ return db.doc("aichat/main").set({turns:turns.slice(-40), at:new Date().toISOString()}).catch(e => { toast("对话没存上"); throw e; }); }
+function saveAiChat(turns){ return db.doc("aichat/main").set({turns:turns.slice(-40), at:new Date().toISOString()}); }
 function syncAiChat(){
   if (!db || !writable) return;
   const gen = aiGen;
@@ -1539,6 +1678,17 @@ function syncAiChat(){
     aiMem = r.memory; paintAsk("A"); aiFollow("A");
   });
 }
+window.addEventListener("board-sync", () => {
+  if (!aiOpen || !db) return;
+  aiLater(async () => {
+    const c = convo("A"), gen = aiGen, n = c.turns.length; if (c.busy || !c.fetched) return;
+    const [chat, mem] = await Promise.all([db.doc("aichat/main").get(), db.doc("aimem/main").get()]);
+    if (c.busy || gen !== aiGen || n !== c.turns.length) return;
+    const turns = ((chat.exists && (chat.data() || {}).turns) || []).filter(x => x && typeof x.content === "string"), text = (mem.exists && (mem.data() || {}).text) || "";
+    if (JSON.stringify(turns.map(slim)) === JSON.stringify(c.turns.slice(-40).map(slim)) && text === aiMem) return;
+    c.turns = turns; aiMem = text; paintAsk("A"); aiFollow("A");
+  });
+});
 function putAiChat(turns, mem){
   aiLater(async () => { await db.doc("aimem/main").set({text:mem}); await saveAiChat(turns); });
 }
@@ -1594,7 +1744,7 @@ function toggleHand(n, k, p){
   clearTimeout(toggleHand["t"+n]);
   toggleHand["t"+n] = setTimeout(() => {
     const ref = db.doc("hands/"+n), cur = hands.get(n) || new Set();
-    (cur.size ? ref.set({done:[...cur].sort((a,b)=>a-b), at:new Date().toISOString()}) : ref.delete()).catch(() => toast("没存上，过会儿再点一下试试"));
+    (cur.size ? ref.set({done:[...cur].sort((a,b)=>a-b), at:new Date().toISOString()}) : ref.delete()).catch(() => {});
   }, 400);
 }
 function openSheet(n, auto){
