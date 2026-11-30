@@ -31,6 +31,11 @@ for D in "$(TZ=Asia/Shanghai date -d yesterday +%F)" "$TODAY"; do
   q "SELECT 'L', n, HEX(turns) FROM lesson_chat WHERE DATE(updated_at) = '$D' UNION ALL SELECT 'Q', qid, HEX(turns) FROM quiz_chat WHERE DATE(updated_at) = '$D' UNION ALL SELECT 'A', id, HEX(turns) FROM ai_chat WHERE DATE(updated_at) = '$D'" > "$TMP/chat.tsv"
   q "SELECT qid, HEX(note) FROM quiz_note WHERE DATE(updated_at) = '$D' ORDER BY qid" > "$TMP/note.tsv"
   python3 "$REPO/deploy/daily_render.py" "$D" "$TMP" "$OUT/daily/$D.md"
+  # AI 每晚总结（服务 18:55 写进库里；当天没问过 AI 就没有）
+  SUM=$(q "SELECT HEX(summary) FROM ai_daily WHERE summary_date = '$D'")
+  if [ -n "$SUM" ] && [ -f "$OUT/daily/$D.md" ]; then
+    printf '%s' "$SUM" | python3 -c 'import sys; print("\n## AI 今日总结\n\n" + bytes.fromhex(sys.stdin.read()).decode("utf-8", "replace"))' >> "$OUT/daily/$D.md"
+  fi
 done
 
 DONE=$(q "SELECT COUNT(*) FROM lesson_done")

@@ -29,6 +29,12 @@ class BoardApiTest {
     static HttpServer mock;
     static final List<String> mockBodies = new CopyOnWriteArrayList<>();
     static final ObjectMapper M = new ObjectMapper();
+    static final List<String> plainBodies = new CopyOnWriteArrayList<>(); // 不带工具的请求：压缩和总结
+    static volatile boolean plainFails;
+    static final java.nio.file.Path logDir = java.nio.file.Path.of("target", "ai-logs-test-" + System.nanoTime());
+
+    @org.springframework.beans.factory.annotation.Autowired
+    com.studyboard.controller.AiController ai;
 
     @LocalServerPort
     int port;
@@ -41,9 +47,19 @@ class BoardApiTest {
         mock = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         mock.createContext("/chat/completions", ex -> {
             String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-            mockBodies.add(body);
+            boolean plain = !body.contains("\"tools\":");
+            (plain ? plainBodies : mockBodies).add(body);
+            if (plain && plainFails) {
+                ex.sendResponseHeaders(500, -1);
+                ex.close();
+                return;
+            }
             String sse;
-            if (!body.contains("\"role\":\"tool\"")) {
+            if (plain) {
+                sse = "data: {\"choices\":[{\"delta\":{\"content\":\"记忆：聊过分层\"}}]}\n\n"
+                        + "data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}]}\n\n"
+                        + "data: [DONE]\n\n";
+            } else if (!body.contains("\"role\":\"tool\"")) {
                 sse = "data: {\"choices\":[{\"delta\":{\"role\":\"assistant\",\"content\":\"\"}}]}\n\n"
                         + "data: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"mark_lesson_done\",\"arguments\":\"{\\\"n\\\":\"}}]}}]}\n\n"
                         + "data: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"2}\"}}]}}]}\n\n"
@@ -79,6 +95,7 @@ class BoardApiTest {
         r.add("board.password", () -> "test-pass-123");
         r.add("board.secret", () -> "0123456789abcdef0123456789abcdef-test");
         r.add("deepseek.api-key", () -> "sk-test");
+        r.add("ai.daily.dir", () -> logDir.toString());
         r.add("deepseek.base-url", () -> "http://127.0.0.1:" + mock.getAddress().getPort());
     }
 
@@ -169,6 +186,74 @@ class BoardApiTest {
         assertEquals("call_1", last.get("tool_call_id").asText());
         assertEquals("call_1", msgs.get(msgs.size() - 2).get("tool_calls").get(0).get("id").asText());
         assertEquals("{\"n\":2}", msgs.get(msgs.size() - 2).get("tool_calls").get(0).get("function").get("arguments").asText());
+    }
+
+    String chatOf(int n) {
+        var d = M.createObjectNode();
+        var turns = d.putArray("turns");
+        for (int i = 0; i < n; i++) {
+            var t = turns.addObject().put("role", i % 2 == 0 ? "user" : "assistant").put("content", "第" + i + "条");
+            if (i == 1) t.putArray("acts").add("打卡第 7 节");
+        }
+        d.put("at", java.time.Instant.now().toString());
+        return d.toString();
+    }
+
+    @Test
+    void longChatIsCompressedIntoMemory() throws Exception {
+        String c = login();
+        // 短对话不动，也不花请求
+        plainBodies.clear();
+        assertEquals(204, call("PUT", "/api/store/aichat/main", chatOf(6), c).statusCode());
+        assertFalse(M.readTree(call("POST", "/api/ai/compact", null, c).body()).get("compacted").asBoolean());
+        assertTrue(plainBodies.isEmpty());
+
+        // 失败时对话原样保留
+        assertEquals(204, call("PUT", "/api/store/aichat/main", chatOf(22), c).statusCode());
+        plainFails = true;
+        assertEquals(502, call("POST", "/api/ai/compact", null, c).statusCode());
+        plainFails = false;
+        assertEquals(22, M.readTree(call("GET", "/api/store/aichat/main", null, c).body()).get("turns").size());
+        assertEquals(404, call("GET", "/api/store/aimem/main", null, c).statusCode());
+
+        // 试算不写任何东西
+        JsonNode dry = M.readTree(call("POST", "/api/ai/compact", "{\"memory\":\"\",\"turns\":[{\"role\":\"user\",\"content\":\"hi\"}]}", c).body());
+        assertEquals("记忆：聊过分层", dry.get("memory").asText());
+        assertEquals(404, call("GET", "/api/store/aimem/main", null, c).statusCode());
+
+        plainBodies.clear();
+        JsonNode r = M.readTree(call("POST", "/api/ai/compact", null, c).body());
+        assertTrue(r.get("compacted").asBoolean(), r.toString());
+        assertEquals(8, r.get("turns").size());
+        assertEquals("第14条", r.get("turns").get(0).get("content").asText());
+        assertTrue(plainBodies.get(0).contains("打卡第 7 节"));
+        assertFalse(plainBodies.get(0).contains("第14条"));
+        assertEquals(8, M.readTree(call("GET", "/api/store/aichat/main", null, c).body()).get("turns").size());
+        assertTrue(call("GET", "/api/store/aimem/main", null, c).body().contains("记忆：聊过分层"));
+
+        // 清空对话时记忆一起清掉
+        assertEquals(204, call("PUT", "/api/store/aimem/main", "{\"text\":\"\"}", c).statusCode());
+        assertFalse(call("GET", "/api/store/aimem/main", null, c).body().contains("记忆"));
+    }
+
+    @Test
+    void nightlySummaryOnlyWhenAsked() throws Exception {
+        String c = login();
+        var cn = java.time.ZoneId.of("Asia/Shanghai");
+        java.time.LocalDate today = java.time.LocalDate.now(cn);
+        plainBodies.clear();
+        ai.nightlySummary();
+        assertTrue(plainBodies.isEmpty(), "没问过 AI 不该总结");
+
+        String at = java.time.Instant.now().toString();
+        assertEquals(204, call("POST", "/api/events/" + today + "/ask-1", "{\"t\":\"ask\",\"at\":\"" + at + "\",\"key\":\"A\",\"text\":\"什么是分层\"}", c).statusCode());
+        ai.nightlySummary();
+        assertEquals(1, plainBodies.size());
+        assertTrue(plainBodies.get(0).contains("什么是分层"));
+        java.nio.file.Path file = logDir.resolve(today + ".md");
+        assertTrue(java.nio.file.Files.readString(file).contains("记忆：聊过分层"));
+        ai.nightlySummary(); // 没有新提问就不重复花请求
+        assertEquals(1, plainBodies.size());
     }
 
     @Test

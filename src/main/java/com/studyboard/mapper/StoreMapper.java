@@ -60,6 +60,21 @@ public interface StoreMapper {
             "ON DUPLICATE KEY UPDATE turns = VALUES(turns), updated_at = #{at}")
     void putAiChat(@Param("id") String id, @Param("turns") String turns, @Param("at") LocalDateTime at);
 
+    @Select("SELECT memory FROM ai_memory WHERE id = #{id}")
+    String getAiMemory(String id);
+
+    @Insert("INSERT INTO ai_memory (id, memory, updated_at) VALUES (#{id}, #{memory}, #{at}) " +
+            "ON DUPLICATE KEY UPDATE memory = VALUES(memory), updated_at = #{at}")
+    void putAiMemory(@Param("id") String id, @Param("memory") String memory, @Param("at") LocalDateTime at);
+
+    // ---- 每晚总结 ----
+    @Select("SELECT asks FROM ai_daily WHERE summary_date = #{day}")
+    Integer getDailySummaryAsks(LocalDate day);
+
+    @Insert("INSERT INTO ai_daily (summary_date, asks, summary, updated_at) VALUES (#{day}, #{asks}, #{summary}, #{at}) " +
+            "ON DUPLICATE KEY UPDATE asks = VALUES(asks), summary = VALUES(summary), updated_at = #{at}")
+    void putDailySummary(@Param("day") LocalDate day, @Param("asks") int asks, @Param("summary") String summary, @Param("at") LocalDateTime at);
+
     // ---- 给 AI 查历史 ----
     @Select("SELECT qid, turns, updated_at FROM quiz_chat WHERE updated_at >= #{from} AND updated_at < #{to} ORDER BY updated_at")
     List<QuizChat> quizChatsBetween(@Param("from") LocalDateTime from, @Param("to") LocalDateTime to);

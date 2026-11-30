@@ -54,6 +54,21 @@ CREATE TABLE IF NOT EXISTS ai_chat (
     updated_at DATETIME    NOT NULL
 );
 
+-- AI 页更早的对话压缩成的记忆（不进每晚汇总）
+CREATE TABLE IF NOT EXISTS ai_memory (
+    id         VARCHAR(16) NOT NULL PRIMARY KEY,
+    memory     TEXT        NOT NULL,
+    updated_at DATETIME    NOT NULL
+);
+
+-- 每晚 AI 对当天的总结（同时按天存成服务器上的文件，并附到推送的汇总页）；当天没问过 AI 就没有这一行。asks 是总结时当天问过几次
+CREATE TABLE IF NOT EXISTS ai_daily (
+    summary_date DATE     NOT NULL PRIMARY KEY,
+    asks         INT      NOT NULL,
+    summary      TEXT     NOT NULL,
+    updated_at   DATETIME NOT NULL
+);
+
 -- 详情页里“动手”勾上了哪几条
 CREATE TABLE IF NOT EXISTS lesson_hands (
     n          INT          NOT NULL PRIMARY KEY,

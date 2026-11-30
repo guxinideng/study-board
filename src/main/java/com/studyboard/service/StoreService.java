@@ -76,6 +76,10 @@ public class StoreService {
                 LessonChat c = store.getLessonChat(lesson(id));
                 return c == null ? null : chatJson(c.turns(), c.updatedAt());
             }
+            case "aimem" -> {
+                String m = store.getAiMemory(aiId(id));
+                return m == null ? null : json.createObjectNode().put("text", m);
+            }
             case "aichat" -> {
                 String t = store.getAiChatTurns(aiId(id));
                 return t == null ? null : chatJson(t, store.getAiChatTime(id));
@@ -100,6 +104,7 @@ public class StoreService {
             case "qchat" -> store.putQuizChat(qid(id), turns(d), now());
             case "lchat" -> store.putLessonChat(lesson(id), turns(d), now());
             case "aichat" -> store.putAiChat(aiId(id), turns(d), now());
+            case "aimem" -> store.putAiMemory(aiId(id), text(d, "text", 2000), now());
             case "hands" -> {
                 StringJoiner j = new StringJoiner(",");
                 d.path("done").forEach(x -> {

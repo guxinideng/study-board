@@ -95,6 +95,28 @@ public class DeepSeekChat {
         }
     }
 
+    /** 不给工具、只要一段文字：压缩记忆和每晚总结用 */
+    public String complete(String instruction, String material) throws IOException, InterruptedException {
+        ObjectNode body = json.createObjectNode();
+        body.put("model", props.model());
+        ArrayNode messages = body.putArray("messages");
+        messages.addObject().put("role", "system").put("content", instruction);
+        messages.addObject().put("role", "user").put("content", material);
+        body.put("stream", true);
+        body.put("temperature", 0.3);
+        body.put("max_tokens", 1500);
+        Round r = stream(body, new Sink() {
+            public void text(String delta) {
+            }
+
+            public void tool(String name, String summary, boolean changed) {
+            }
+        });
+        String out = r.content.toString().trim();
+        if (out.isEmpty()) throw new IOException("DeepSeek 没有返回内容");
+        return out;
+    }
+
     private static class Call {
         String id = "";
         final StringBuilder name = new StringBuilder();
