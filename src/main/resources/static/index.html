@@ -177,7 +177,9 @@ h1{font-family:var(--serif);font-weight:700;font-size:30px;line-height:1.2;margi
   .qp-main{padding:38px 42px 32px}
   .qp-q{font-size:30px}
   .qp-a{font-size:15.5px;padding:18px 22px}
-  .qp-side{position:sticky;top:0;max-height:calc(100vh - 110px);max-height:calc(100dvh - 110px)}
+  .qp-side{position:sticky;top:0;max-height:calc(100vh - 84px);max-height:calc(100dvh - 84px)}
+  /* 有对话时直接占满一屏高，长回答不用挤在小框里；还没聊时保持小卡片 */
+  .qp-side:has(.log>*){height:calc(100vh - 84px);height:calc(100dvh - 84px)}
   .qp-side .log{overflow-y:auto;min-height:0;flex:1;scrollbar-width:none;overscroll-behavior:contain}
   .qp-side .log::-webkit-scrollbar{display:none}
 }
