@@ -30,6 +30,8 @@
   --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px -14px rgba(0,0,0,.6);
   color-scheme:dark}
 *{box-sizing:border-box}
+/* 滑到头时整页不要跟着弹来弹去 */
+html,body{overscroll-behavior:none}
 body{background-color:var(--bg);background-image:radial-gradient(var(--dot) 1px,transparent 1.2px);background-size:18px 18px;color:var(--ink);font-family:var(--text);font-size:14px;line-height:1.55;-webkit-tap-highlight-color:transparent}
 .wrap{container:wrap / inline-size;max-width:1060px;margin:0 auto;padding-block:22px 110px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .fig{font-family:var(--fig);font-variant-numeric:tabular-nums}
@@ -177,9 +179,16 @@ h1{font-family:var(--serif);font-weight:700;font-size:30px;line-height:1.2;margi
   .qp-main{padding:38px 42px 32px}
   .qp-q{font-size:30px}
   .qp-a{font-size:15.5px;padding:18px 22px}
-  .qp-side{position:sticky;top:0;max-height:calc(100vh - 84px);max-height:calc(100dvh - 84px)}
-  /* 有对话时直接占满一屏高，长回答不用挤在小框里；还没聊时保持小卡片 */
-  .qp-side:has(.log>*){height:calc(100vh - 84px);height:calc(100dvh - 84px)}
+  /* 整页固定不动，只有放不下的那一块自己滚：题目卡、往期、对话区各滚各的 */
+  .qp-body{overflow:hidden;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+  .qp-in{height:100%;grid-template-rows:minmax(0,max-content) minmax(0,1fr)}
+  .qp-in:has(.qp-histw){grid-template-rows:minmax(0,max-content) minmax(110px,1fr)}   /* 窗口很矮时往期也留一块 */
+  .qp-main,.qp-histw{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+  .qp-main{align-self:stretch}
+  .qp-histw{align-self:stretch}
+  .qp-side{max-height:100%;min-height:0;overflow:hidden}
+  /* 有对话时直接占满整列，长回答不用挤在小框里；还没聊时保持小卡片 */
+  .qp-side:has(.log>*){height:100%}
   .qp-side .log{overflow-y:auto;min-height:0;flex:1;scrollbar-width:none;overscroll-behavior:contain}
   .qp-side .log::-webkit-scrollbar{display:none}
 }
