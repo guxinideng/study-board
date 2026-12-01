@@ -2257,13 +2257,26 @@ function showBanner(t, retry){
 // ---- 读取 ----
 // 刷新后回到刷新前的位置。浏览器自己恢复得太早（内容还没画出来），会停在别的地方，所以自己来
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-let backTo = 0, landed = false;
+let backTo = 0, landed = false, holding = false;
 try { const nav = performance.getEntriesByType("navigation")[0]; if (nav && nav.type === "reload") backTo = +sessionStorage.getItem("scrollY") || 0; } catch(e){}
-addEventListener("pagehide", () => { try { sessionStorage.setItem("scrollY", String(Math.round(locked ? scrollY0 : window.scrollY))); } catch(e){} });
-["wheel","touchstart","pointerdown"].forEach(k => addEventListener(k, () => { backTo = 0; }, {once:true, passive:true}));   // 他已经自己动了就别拽回去
+// 还没放回原位就又刷新了（连按 ⌘R），记下的得是目标位置，不能是中途那个偏掉的值
+addEventListener("pagehide", () => { try { sessionStorage.setItem("scrollY", String(Math.round(backTo && (!landed || holding) ? backTo : locked ? scrollY0 : window.scrollY))); } catch(e){} });
+const letGo = () => { backTo = 0; holding = false; };   // 他已经自己动了就别拽回去
+["wheel","touchstart","pointerdown"].forEach(k => addEventListener(k, letGo, {passive:true}));
+addEventListener("keydown", e => { if (!e.metaKey) letGo(); });
 function land(){
   if (landed) return; landed = true;
-  if (backTo){ if (locked) scrollY0 = backTo; else window.scrollTo(0, backTo); }
+  if (backTo){
+    // 放一次不够：头几帧页面还没排稳、会临时变矮，内核把滚动位置压回去。3 秒内偏了就再放回去
+    const until = performance.now() + 3000; holding = true;
+    const hold = () => {
+      if (!backTo) return;
+      if (locked) scrollY0 = backTo;
+      else { const want = Math.min(backTo, document.documentElement.scrollHeight - innerHeight); if (Math.abs(window.scrollY - want) > 1) window.scrollTo(0, want); }
+      if (performance.now() < until) requestAnimationFrame(hold); else letGo();
+    };
+    hold();
+  }
   requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.add("settled")));
 }
 const maybeLand = () => { if (loaded && quizLoaded && dockReady) land(); };
