@@ -455,7 +455,7 @@ html.over-ai .sheet{z-index:32}
 }
 @container wrap (max-width:448px){.row{grid-template-columns:30px minmax(0,1fr) auto 20px;gap:8px}.row .du{display:none}}
 @media (min-width:900px){
-  body{transition:padding-right .2s ease}
+  html.settled body{transition:padding-right .2s ease}
   html.side body{padding-right:420px}
   html.side .toast{left:calc((100% - 420px) / 2)}
   html.dock .sheet{left:auto;top:0;right:0;bottom:0;width:420px;max-width:none;max-height:none;margin:0;border-radius:0;box-shadow:-1px 0 0 var(--rule),-16px 0 36px -24px rgba(0,0,0,.35);transform:translateX(105%)}
@@ -480,6 +480,10 @@ html.over-ai .sheet{z-index:32}
   html:not(.dock) .sheet .sec{margin-top:18px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* 页面刚打开、内容还没画完时不放侧栏动画，版面一次到位，不然下面的内容会被一路挤着乱跑 */
+html:not(.settled) body,html:not(.settled) .sheet{transition:none!important}
+/* 这段时间也别让浏览器自动挪滚动位置：Mac 应用的内核会在放回原位后又把页面推走几百像素 */
+html:not(.settled),html:not(.settled) *{overflow-anchor:none}
 .gate{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background-color:var(--bg);background-image:radial-gradient(var(--dot) 1px,transparent 1.2px);background-size:18px 18px}
 .gate form{width:min(340px,100%);background:var(--paper);border-radius:14px;box-shadow:var(--shadow);padding:26px 24px 22px;display:flex;flex-direction:column;gap:12px}
 .gate h1{font-size:24px;margin:0 0 6px}
@@ -1374,6 +1378,7 @@ function choose(t){
     if (c >= GAPS.length) sc = -1e6 + dayGap(rs[c-1], t);
     else if (c === 0) sc = newFirst ? 1e5 - i : -i;
     else { const over = dayGap(rs[c-1], t) - GAPS[c-1]; sc = over >= 0 ? 1000 + over : -1e5 + over; }
+    if (yr && yr.id === id) sc = -3e6;   // 昨天出过的今天不再出，除非只有这一道
     if (sc > score){ score = sc; best = [id, n]; }
   });
   return best;
@@ -2237,6 +2242,19 @@ function showBanner(t, retry){
 }
 
 // ---- 读取 ----
+// 刷新后回到刷新前的位置。浏览器自己恢复得太早（内容还没画出来），会停在别的地方，所以自己来
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+let backTo = 0, landed = false;
+try { const nav = performance.getEntriesByType("navigation")[0]; if (nav && nav.type === "reload") backTo = +sessionStorage.getItem("scrollY") || 0; } catch(e){}
+addEventListener("pagehide", () => { try { sessionStorage.setItem("scrollY", String(Math.round(locked ? scrollY0 : window.scrollY))); } catch(e){} });
+["wheel","touchstart","pointerdown"].forEach(k => addEventListener(k, () => { backTo = 0; }, {once:true, passive:true}));   // 他已经自己动了就别拽回去
+function land(){
+  if (landed) return; landed = true;
+  if (backTo){ if (locked) scrollY0 = backTo; else window.scrollTo(0, backTo); }
+  requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.add("settled")));
+}
+const maybeLand = () => { if (loaded && quizLoaded && dockReady) land(); };
+setTimeout(land, 2500);
 setView(view); render();
 boardApi.use("aiStatus").then(f => { aiStatus = f || null; });
 boardApi.use("aiCompact").then(f => { aiCompact = f || null; });
@@ -2258,12 +2276,13 @@ boardApi.use("sample").then(s => { sample = s || null; if (!sample || aiOff) ret
     render();
     if (!dockReady){ dockReady = true; autoDock(); }
     else if (!snap.metadata.fromCache && sheetOpen && sheetAuto && curN === autoDockN && done.has(curN) && nextN()){ autoDockN = nextN(); openSheet(autoDockN, true); }
+    maybeLand();
   }, e => { clearTimeout(timer); loaded = true; $("sync").hidden = false; $("sync").textContent = "读取出错"; showBanner("进度没读出来，刷新一下试试。"); render(); });
   db.collection("quiz").onSnapshot(snap => {
     const m = new Map();
     snap.docs.forEach(d => { const v = d.data() || {}; if (/^\d{4}-\d{2}-\d{2}$/.test(d.id) && typeof v.id === "string" && Number.isInteger(v.n) && v.n >= 1 && v.n <= 200) m.set(d.id, {id:v.id, n:v.n, seen:v.seen === true}); });
-    quizLog = m; quizLoaded = true; if (!snap.metadata.fromCache) quizFresh = true; renderQuiz();
-  }, () => { quizLoaded = true; renderQuiz(); });
+    quizLog = m; quizLoaded = true; if (!snap.metadata.fromCache) quizFresh = true; renderQuiz(); maybeLand();
+  }, () => { quizLoaded = true; renderQuiz(); maybeLand(); });
   db.collection("hands").onSnapshot(snap => {
     const m = new Map();
     snap.docs.forEach(d => { const n = +d.id, v = d.data() || {}; if (Number.isInteger(n) && Array.isArray(v.done)) m.set(n, new Set(v.done.filter(Number.isInteger))); });
