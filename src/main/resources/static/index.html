@@ -1502,6 +1502,12 @@ function closeQpage(fromPop){
 }
 $("qpBack").onclick = () => closeQpage();
 function render(){ renderStats(); renderMini(); renderNext(); renderBoard(); renderQuiz(); fx = null; }
+// 页面一直开着跨过了零点（北京时间）：重画一遍，每日一题、日期和“本周”的颜色跟着换
+let shownDay = today();
+function newDay(){ if (today() === shownDay) return; shownDay = today(); render(); }
+setInterval(newDay, 30000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") newDay(); });
+addEventListener("focus", newDay);
 
 function setView(v){ view=v; try{localStorage.setItem("view",v);}catch(e){} $("vGrid").setAttribute("aria-pressed",v==="grid"); $("vList").setAttribute("aria-pressed",v==="list"); renderBoard(); }
 $("vGrid").onclick = () => {
