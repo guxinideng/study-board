@@ -1472,7 +1472,7 @@ function loadChat(key, path){
     if (had || c.busy || c.turns !== shown || shown.length !== n) return;   // 这期间又聊了，别盖掉
     const t = chatTurns(snap);
     if (sameTurns(t, shown)) return;
-    c.turns = t; paintAsk(key); aiFollow(key, !n);
+    c.turns = t; paintAsk(key); aiFollow(key, !n && key[0] !== "Q");
   }).catch(() => { c.fetched = false; });
 }
 const mdd = d => { const [, mm, dd] = d.split("-").map(Number); return `${mm}.${dd}`; };
@@ -1867,7 +1867,9 @@ function askSec(key, o){
 function paintAsk(key){
   const P = livePanel(key); if (!P) return;
   if (aiOff && key !== "A"){ P.box.remove(); return; }
-  const c = convo(key), L = P.log, top = L.scrollTop, atEnd = L.scrollHeight - top - L.clientHeight < 120;
+  const c = convo(key), L = P.log, top = L.scrollTop;
+  // 题目页刚打开时从对话开头看起（正在回答的除外）；已经画过的，原来贴着底才继续跟着
+  const atEnd = L.childElementCount ? L.scrollHeight - top - L.clientHeight < 120 : !(key[0] === "Q" && !c.busy);
   L.textContent = "";
   if (key === "A" && aiMem){
     const d = el("details","ai-mem"); d.open = !!c.memOpen; d.ontoggle = () => { c.memOpen = d.open; };
