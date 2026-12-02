@@ -24,6 +24,27 @@ class WebSearchTest {
     }
 
     @Test
+    void 解析DeepSeek搜索结果() throws Exception {
+        String j = "{\"results\":[{\"title\":\"标题\",\"url\":\"https://a.com/x\",\"snippet\":\"短\",\"summary\":\"长摘要\",\"site_name\":\"某站\",\"date\":\"2026-04-01T16:00:00+00:00\"},"
+                + "{\"title\":\"无日期\",\"url\":\"https://b.com\",\"snippet\":\"只有短的\",\"summary\":\"\",\"site_name\":null,\"date\":null},{\"title\":\"坏链接\",\"url\":\"javascript:1\"}]}";
+        List<WebSearch.Hit> hits = WebSearch.parseDeepSeek(new com.fasterxml.jackson.databind.ObjectMapper().readTree(j), 6);
+        assertEquals(2, hits.size());
+        assertEquals("某站 2026-04-01：长摘要", hits.get(0).snippet());
+        assertEquals("只有短的", hits.get(1).snippet());
+    }
+
+    @Test
+    void 解析新闻() {
+        String xml = "<rss><channel><item><title>标题 &amp; 一 - 腾讯云</title><link>https://news.google.com/rss/articles/abc</link><pubDate>Wed, 22 Apr 2026 07:00:00 GMT</pubDate><source url=\"https://x\">腾讯云</source></item>"
+                + "<item><title>二</title><link>https://news.google.com/rss/articles/def</link></item></channel></rss>";
+        List<WebSearch.Hit> hits = WebSearch.parseNews(xml, 8);
+        assertEquals(2, hits.size());
+        assertEquals("标题 & 一 - 腾讯云", hits.get(0).title());
+        assertEquals("腾讯云 · Wed, 22 Apr 2026 07:00:00 GMT", hits.get(0).snippet());
+        assertEquals("", hits.get(1).snippet());
+    }
+
+    @Test
     void 真实页面样本() throws Exception {
         Path p = Path.of("/tmp/ddg-sample.html");
         if (!Files.exists(p)) return;
