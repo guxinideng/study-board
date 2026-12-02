@@ -44,7 +44,8 @@ class AiToolsTest {
 
     @Test
     void everyToolIsDeclaredAndRuns() throws Exception {
-        assertEquals(12, tools.definitions().size());
+        assertEquals(13, tools.definitions().size());
+        assertTrue(call("web_search", "{\"query\":\"\"}").has("error"), "搜索词不能为空");
         assertTrue(call("search_lessons", "{\"keyword\":\"JWT\"}").path("total").asInt() > 0);
         JsonNode l = call("get_lesson", "{\"n\":75}");
         assertEquals(75, l.path("n").asInt());
