@@ -390,6 +390,8 @@ h1{font-family:var(--serif);font-weight:700;font-size:30px;line-height:1.2;margi
 .msgbar{display:flex;align-items:center;gap:2px;height:26px;margin-bottom:-12px;font-size:12px;color:var(--faint);opacity:0;visibility:hidden;transition:opacity .15s,visibility 0s .15s}
 .msg:hover .msgbar,.msg:focus-within .msgbar{opacity:1;visibility:visible;transition:opacity .15s}
 .msgbar time{padding:0 6px}
+.stamp{display:block;margin:3px 2px 0;font-size:11px;line-height:1.3;color:var(--faint);font-variant-numeric:tabular-nums}
+.msg.u .stamp{text-align:right}
 .msgbar button{width:28px;height:26px;border:0;border-radius:7px;padding:0;background:none;color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer}
 .msgbar button:hover{background:var(--band);color:var(--ink)}
 .msgbar button svg{width:15px;height:15px}
@@ -1784,6 +1786,7 @@ const typedAll = c => new Promise(ok => {
   document.addEventListener("visibilitychange", hide); addEventListener("pagehide", done);
   if (c.ctl) c.ctl.signal.addEventListener("abort", done, {once:true});
 });
+const LEAD_STAMP = /^\s*〔\d{1,2}月\d{1,2}日 \d{2}:\d{2}〕\s*/;   // 历史消息前面带的时间，模型偶尔会学着在回答开头也写一个，去掉
 const CONTINUE = "上一轮回答中断了。前面列出的改动都已经生效，不要再调用任何会改数据的工具，把做了什么、结果怎样说完。";
 const svg = d => '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
 const ICON_RETRY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>';
@@ -1805,6 +1808,11 @@ function when(at){
   const hm = String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0");
   return d.toDateString() === new Date().toDateString() ? hm : `${d.getMonth()+1}月${d.getDate()}日 ${hm}`;
 }
+// 每条消息下面常显发出的时间：今天只写几点几分，更早的带上日期
+function stampText(at, full){
+  const d = new Date(at), hm = String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0");
+  return !full && d.toDateString() === new Date().toDateString() ? hm : `${d.getMonth()+1}月${d.getDate()}日 ${hm}`;
+}
 function barButton(label, icon, fn){
   const b = el("button"); b.type = "button"; b.title = label; b.setAttribute("aria-label", label); b.innerHTML = icon; b.onclick = () => fn(b); return b;
 }
@@ -1812,29 +1820,26 @@ const copyButton = text => barButton("复制", ICON_COPY, async b => {
   const ok = await copyText(text); if (!ok){ toast("没复制上，长按文字手动选一下"); return; }
   b.innerHTML = ICON_OK; setTimeout(() => { b.innerHTML = ICON_COPY; }, 1200);
 });
-function withBar(side, node, bar){
-  const w = el("div","msg " + side); w.tabIndex = -1; w.append(node, bar);
-  if (bar.firstElementChild && bar.firstElementChild.tagName === "TIME"){
-    const t = bar.firstElementChild, tick = () => { t.textContent = when(+t.dataset.at); };
-    w.onmouseenter = w.onfocus = tick;   // “现在”“几分钟前”在显示出来时再算
-  }
+function withBar(side, node, bar, at){
+  const w = el("div","msg " + side); w.tabIndex = -1; w.append(node);
+  if (at){ const tm = el("time","stamp",stampText(at)); tm.dateTime = new Date(at).toISOString(); tm.title = stampText(at, true); w.append(tm); }
+  w.append(bar);
   return w;
 }
 // 重发和改写只给最后一条：改更早的会把后面聊的全冲掉
 function userMsg(key, t, node, isLast){
   const c = convo(key), bar = el("div","msgbar");
-  if (t.at){ const tm = el("time",null,when(t.at)); tm.dataset.at = t.at; bar.append(tm); }
   if (isLast && !c.busy){
     const after = c.turns[c.turns.indexOf(t) + 1];
     if (!(after && after.acts)) bar.append(barButton("重新回答", ICON_RETRY, () => redoTurn(key, t)));   // 改过数据的不给重来，免得改两遍
     if (!t.show || t.show === t.content) bar.append(barButton("改了再发", ICON_EDIT, () => startEdit(key, t)));
   }
   bar.append(copyButton(plainOf(t)));
-  return withBar("u", node, bar);
+  return withBar("u", node, bar, t.at);
 }
 function replyMsg(t){
   const bar = el("div","msgbar"); bar.append(copyButton(t.content));
-  return withBar("a", richText(t.content), bar);
+  return withBar("a", richText(t.content), bar, t.at);
 }
 function redoTurn(key, t){
   const c = convo(key), i = c.turns.indexOf(t); if (c.busy || i < 0) return;
@@ -2024,10 +2029,11 @@ async function ask(key, text, label){
   const mine = c.turns[c.turns.length - 1];
   c.busy = true; c.partial = ""; c.shown = ""; c.rate = CPS; c.carry = 0; c.follow = true; c.err = ""; c.lessons = []; c.acts = []; c.ctl = new AbortController();
   paintAsk(key); aiFollow(key, true);
-  const input = [{role:"user", content:c.o.rules()}, ...sent(c.turns).slice(key === "A" ? -24 : -16).map(({role, content, acts}) => ({role, content: content || (acts || []).join("；")}))];
+  const input = [{role:"user", content:c.o.rules() + `\n现在是 ${stampText(Date.now(), true)}。下面每条对话前面方括号〔〕里的是那条消息发出的时间，只供你判断先后和隔了多久，回答里不要写这种方括号时间。`}, ...sent(c.turns).slice(key === "A" ? -24 : -16).map(({role, content, acts, at}) => ({role, content: (at ? `〔${stampText(at, true)}〕` : "") + (content || (acts || []).join("；"))}))];
   for (let n = input.reduce((a, m) => a + m.content.length, 0); n > 50000 && input.length > 2; ) { n -= input[1].content.length; input.splice(1, 1); }   // 服务器一次最多收 6 万字，先丢最早的
   try {
-    const reply = text => Object.assign({role:"assistant", content:text}, c.lessons.length ? {lessons:c.lessons.slice(0,8)} : {}, c.acts.length ? {acts:c.acts.slice(0,20)} : {});
+    let answeredAt = 0;
+    const reply = text => Object.assign({role:"assistant", content:text, at:answeredAt || Date.now()}, c.lessons.length ? {lessons:c.lessons.slice(0,8)} : {}, c.acts.length ? {acts:c.acts.slice(0,20)} : {});
     c.reply = reply;
     const onTool = ev => {
       const m = ev.name === "get_lesson" && /第 (\d+) 节/.exec(ev.summary || "");
@@ -2036,11 +2042,12 @@ async function ask(key, text, label){
       paintAsk(key); aiFollow(key);
     };
     const r = await sample(input, {cache:false, effort:"low", signal:c.ctl.signal, onTool, onText:({text}) => {
-      c.partial = text; typeOut(key);
+      c.partial = text.replace(LEAD_STAMP, ""); typeOut(key);
     }});
+    answeredAt = Date.now();
     typeOut(key); await typedAll(c);
     if (c.ctl.signal.aborted) throw {code:"cancelled", text:r.text};   // 字还没放完就按了暂停
-    c.turns.push(reply(r.text));
+    c.turns.push(reply(r.text.replace(LEAD_STAMP, "")));
     if (r.truncated) c.err = "回答到长度上限被截断了，可以让它接着说。";
   } catch(e){
     const code = e && e.code;
