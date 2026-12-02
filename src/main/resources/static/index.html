@@ -400,6 +400,20 @@ h1{font-family:var(--serif);font-weight:700;font-size:30px;line-height:1.2;margi
 .ask .caret{display:inline-block;width:.5em;height:1.05em;margin-left:2px;vertical-align:-.17em;background:var(--accent);animation:aiBlink 1.05s steps(1) infinite}
 @keyframes aiBlink{50%{opacity:0}}
 .ask .me.failed{opacity:.72}
+/* 发出去的长内容：粘贴的整段收成一张卡片，点开才看全文；自己打的太长也收起 */
+.ask .me:has(.pcard){min-width:min(300px,100%)}
+.ask .me .txt.clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden;-webkit-mask-image:linear-gradient(#000 62%,transparent);mask-image:linear-gradient(#000 62%,transparent)}
+.ask .me .more{display:inline-block;margin-top:4px;border:0;border-radius:9px;background:none;color:var(--muted);font:inherit;font-size:12px;padding:2px 0;cursor:pointer;opacity:.8}
+.ask .me .more:hover{color:var(--ink);opacity:1}
+.ask .me .pcard{margin-top:6px;background:var(--paper);border-radius:10px;box-shadow:inset 0 0 0 1px var(--rule);white-space:normal;overflow:hidden}
+.ask .me .txt+.pcard{margin-top:8px}
+.ask .me .phead{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:8px 10px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer;text-align:left}
+.ask .me .phead svg{width:15px;height:15px;color:var(--accent);flex:none}
+.ask .me .phead .pt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ask .me .phead small{color:var(--faint);font-size:12px;flex:none}
+.ask .me .phead em{font-style:normal;color:var(--accent);font-size:12px;flex:none}
+.ask .me .pbody{margin:0;padding:8px 10px;border-top:1px solid var(--rule);max-height:320px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:12.5px/1.6 ui-monospace,Menlo,monospace;scrollbar-width:none}
+.ask .me .pbody[hidden]{display:none}
 .ask .fail{align-self:flex-end;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px 8px;margin-top:-6px;font-size:12.5px;color:var(--danger)}
 .ask .fail.cut{align-self:flex-start;justify-content:flex-start;margin-top:-8px}
 .ask .fail b{width:15px;height:15px;border-radius:50%;background:var(--danger);color:var(--paper);display:inline-flex;align-items:center;justify-content:center;font-size:11px;line-height:1}
@@ -411,7 +425,7 @@ h1{font-family:var(--serif);font-weight:700;font-size:30px;line-height:1.2;margi
 .chips:empty,.chips[hidden]{display:none}
 .chip{border:1px solid var(--rule);background:none;color:var(--ink);border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer;transition:border-color .15s,color .15s}
 @media (hover:hover){.chip:hover{border-color:var(--accent);color:var(--accent)}}
-.aiin{display:flex;align-items:flex-end;gap:8px;background:var(--band);border-radius:16px;padding:5px 5px 5px 14px;transition:box-shadow .15s}
+.aiin{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;background:var(--band);border-radius:16px;padding:5px 5px 5px 14px;transition:box-shadow .15s}
 .aiin:focus-within{box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent)}
 .aiin textarea{flex:1;min-width:0;border:0;background:none;resize:none;font:inherit;font-size:16px;line-height:1.5;color:var(--ink);padding:5px 0;max-height:132px;outline:none}
 .aiin textarea::placeholder{color:var(--faint)}
@@ -419,6 +433,20 @@ h1{font-family:var(--serif);font-weight:700;font-size:30px;line-height:1.2;margi
 .aiin button:active{transform:scale(.92)}
 .aiin button:disabled{opacity:.3;cursor:default}
 .aiin button svg{width:15px;height:15px}
+/* 输入框里粘贴进来的长文本：显示成上方的小卡片，下面还能接着打字 */
+.aiin .pasted{flex:0 0 100%;order:-1;display:flex;flex-wrap:wrap;gap:8px;padding:8px 8px 2px 0}
+.aiin .pasted[hidden]{display:none}
+.aiin .pchip{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:8px;width:132px;height:132px;padding:9px 9px 8px;background:var(--paper);border-radius:12px;box-shadow:inset 0 0 0 1px var(--rule)}
+.aiin .pmain{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;flex:1;min-height:0;width:auto;height:auto;border-radius:0;background:none;color:var(--muted);padding:0;font:inherit;font-size:12.5px;line-height:1.5;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;cursor:pointer}
+.aiin .pfoot{display:flex;align-items:center;justify-content:space-between}
+.aiin .pbadge{font-size:12px;color:var(--muted);background:var(--band);border-radius:99px;padding:3px 10px}
+.aiin .pedit{width:30px;height:30px;border-radius:8px;background:var(--band);color:var(--ink)}
+.aiin .pedit:hover{background:var(--band-2)}
+.aiin .px{position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;background:var(--paper);color:var(--muted);box-shadow:0 0 0 1px var(--rule),0 2px 6px rgba(0,0,0,.12);font-size:14px;line-height:1;opacity:0;transition:opacity .12s}
+.aiin .pchip:hover .px,.aiin .px:focus-visible{opacity:1}
+@media (hover:none){.aiin .px{opacity:1}}
+.aiin .pprev{flex:0 0 100%;display:block;width:100%;box-sizing:border-box;margin:0;padding:8px 10px;border:0;outline:0;resize:none;border-radius:10px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--rule);height:168px;overflow:auto;white-space:pre;font:12px/1.55 ui-monospace,Menlo,monospace;color:var(--ink)}
+.aiin .pprev[hidden]{display:none}
 [hidden]{display:none!important}
 /* 滚动条全部不显示，照样能滚 */
 *{scrollbar-width:none}
@@ -1456,7 +1484,7 @@ function quizRules(id, n){
 }
 const QUIZ_CHIPS = [["讲透这题","把这道题讲透：面试官想听到什么，怎么答更好，常见的追问有哪些。"],["追问我","你当面试官，围绕这道题追问我一个更深的问题，先别给答案，等我答完再批改。"],["项目里的例子","举一个真实项目里会碰到这道题知识点的例子。"]];
 const quizAsk = (id, n) => askSec("Q"+id, {rules:() => quizRules(id, n), chips:QUIZ_CHIPS, ph:"写下你的答案，或者问它", scroller:() => { const P = livePanel("Q"+id); return wideQ() && P ? P.log : $("qpBody"); },
-  done:turns => { if (db && writable) db.doc("qchat/"+id).set({turns:turns.slice(-40), at:new Date().toISOString()}).catch(()=>{}); }});
+  done:turns => { if (db && writable) db.doc("qchat/"+id).set({turns:fitChat(turns), at:new Date().toISOString()}).catch(()=>{}); }});
 const chatTurns = snap => {
   const t = snap && snap.exists ? (snap.data() || {}).turns : null;
   return Array.isArray(t) ? t.filter(x => x && (x.role === "user" || x.role === "assistant") && typeof x.content === "string").slice(-40) : [];
@@ -1759,6 +1787,7 @@ function when(at){
   const d = new Date(at), mins = Math.floor((Date.now() - at) / 60000);
   if (mins < 1) return "现在";
   if (mins < 60) return mins + " 分钟前";
+  if (mins < 1440) return Math.floor(mins / 60) + " 小时前";
   const hm = String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0");
   return d.toDateString() === new Date().toDateString() ? hm : `${d.getMonth()+1}月${d.getDate()}日 ${hm}`;
 }
@@ -1786,7 +1815,7 @@ function userMsg(key, t, node, isLast){
     if (!(after && after.acts)) bar.append(barButton("重新回答", ICON_RETRY, () => redoTurn(key, t)));   // 改过数据的不给重来，免得改两遍
     if (!t.show || t.show === t.content) bar.append(barButton("改了再发", ICON_EDIT, () => startEdit(key, t)));
   }
-  bar.append(copyButton(t.show || t.content));
+  bar.append(copyButton(plainOf(t)));
   return withBar("u", node, bar);
 }
 function replyMsg(t){
@@ -1799,11 +1828,12 @@ function redoTurn(key, t){
 }
 function startEdit(key, t){
   const c = convo(key), P = livePanel(key); if (c.busy || !P) return;
-  c.editing = t; P.ta.value = t.content; paintAsk(key); P.ta.oninput(); P.ta.focus();
+  c.editing = t; const {text, pastes} = splitPaste(t.content);
+  P.ta.value = text; P.pastes.length = 0; P.pastes.push(...pastes); P.draw(); paintAsk(key); P.ta.oninput(); P.ta.focus();
 }
 function stopEdit(key){
   const c = convo(key), P = livePanel(key); c.editing = null;
-  if (P){ P.ta.value = ""; P.ta.oninput(); } paintAsk(key);
+  if (P){ P.ta.value = ""; P.pastes.length = 0; P.draw(); P.ta.oninput(); } paintAsk(key);
 }
 const GO_ON = "接着刚才停下的地方往下说。说过的不要重复，已经做过的改动不要再做。";
 function pausedRow(key, t){
@@ -1824,7 +1854,9 @@ function undoTurn(key, t){
   c.turns.splice(i, c.turns[i+1] && c.turns[i+1].cut ? 2 : 1); c.err = "";
   paintAsk(key);
   const P = livePanel(key);
-  if (P && !P.ta.value && (t.show || t.content) === t.content){ P.ta.value = t.content; P.ta.oninput(); P.ta.focus(); }
+  if (P && !P.ta.value && !P.pastes.length && (t.show || t.content) === t.content){
+    const {text, pastes} = splitPaste(t.content); P.ta.value = text; P.pastes.push(...pastes); P.draw(); P.ta.oninput(); P.ta.focus();
+  }
   if (key === "A") syncAiChat(true); else c.o.done(c.turns.map(slim));
 }
 function failRow(key, t, i){
@@ -1843,23 +1875,86 @@ function lessonCard(n){
   return b;
 }
 const panels = new Map();
+// 粘贴的长文本：发出去时用固定标记写进消息正文，显示时再拆出来，不用多存一份，重发、撤销、改了再发都照旧
+const PASTE_MIN_CHARS = 400, PASTE_MIN_LINES = 8, PASTE_MAX_TOTAL = 30000, PASTE_MAX_N = 4;
+const PASTE_RE = /〔粘贴内容 (\d+)〕\n([\s\S]*?)\n〔粘贴内容 \1 结束〕/g;
+const pasteBlock = (p, i) => `〔粘贴内容 ${i+1}〕\n${p}\n〔粘贴内容 ${i+1} 结束〕`;
+const joinPaste = (text, pastes) => [text, ...pastes.map(pasteBlock)].filter(Boolean).join("\n\n");
+function splitPaste(content){
+  const pastes = [], text = content.replace(PASTE_RE, (_, i, p) => { pastes.push(p); return ""; }).replace(/\n{3,}/g, "\n\n").trim();
+  return {text, pastes};
+}
+const plainOf = t => { if (t.show && t.show !== t.content) return t.show; const {text, pastes} = splitPaste(t.content); return [text, ...pastes].filter(Boolean).join("\n\n"); };
+const lineCount = x => x.split("\n").length;
+const isLongPaste = x => x.length >= PASTE_MIN_CHARS || lineCount(x) >= PASTE_MIN_LINES;
+const sizeLabel = x => `${lineCount(x)} 行 · ${x.length >= 1000 ? (x.length / 1000).toFixed(1) + " 千字" : x.length + " 字"}`;
+const firstLine = x => { const l = x.split("\n").map(y => y.trim()).find(Boolean) || ""; return l.length > 24 ? l.slice(0, 24) + "…" : l; };
+const ICON_DOC = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 1.8H4.6c-.8 0-1.4.6-1.4 1.4v9.6c0 .8.6 1.4 1.4 1.4h6.8c.8 0 1.4-.6 1.4-1.4V5.1z"/><path d="M9.5 1.8v3.3h3.3M5.5 8.4h5M5.5 10.9h3.4"/></svg>';
+const opened = new WeakMap();   // 哪条消息展开了哪些，重画对话时记着
+function msgBubble(t){
+  const b = el("div","me" + (t.fail ? " failed" : ""));
+  if (t.show && t.show !== t.content){ b.textContent = t.show; return b; }   // 快捷问法只显示短标签
+  const {text, pastes} = splitPaste(t.content); let st = opened.get(t); if (!st){ st = new Set(); opened.set(t, st); }
+  if (text){
+    const long = lineCount(text) >= 6 || text.length >= 360, tx = el("div","txt" + (long && !st.has("t") ? " clamp" : ""), text); b.append(tx);
+    if (long){
+      const m = el("button","more", st.has("t") ? "显示更少" : "显示更多"); m.type = "button";
+      m.onclick = () => { if (st.has("t")) st.delete("t"); else st.add("t"); tx.classList.toggle("clamp", !st.has("t")); m.textContent = st.has("t") ? "显示更少" : "显示更多"; };
+      b.append(m);
+    }
+  }
+  pastes.forEach((x, i) => {
+    const k = "p" + i, card = el("div","pcard"), head = el("button","phead"), body = el("pre","pbody", x), act = el("em",null, st.has(k) ? "收起" : "展开");
+    head.type = "button"; head.innerHTML = ICON_DOC; head.append(el("span","pt", firstLine(x) || "粘贴的内容"), el("small",null,sizeLabel(x)), act);
+    body.hidden = !st.has(k);
+    head.onclick = () => { if (st.has(k)) st.delete(k); else st.add(k); body.hidden = !st.has(k); act.textContent = st.has(k) ? "收起" : "展开"; };
+    card.append(head, body); b.append(card);
+  });
+  return b;
+}
 const livePanel = key => { const P = panels.get(key); return P && P.box.isConnected ? P : null; };
 function askSec(key, o){
   convo(key).o = o;
   const box = el("div","sec ask"), log = el("div","log"), chips = el("div","chips"), form = el("form","aiin");
   const ta = el("textarea"); ta.rows = 1; ta.placeholder = o.ph; ta.setAttribute("aria-label","问 AI");
   const go = el("button"); go.type = "submit";
-  form.append(ta, go);
+  const strip = el("div","pasted"), pastes = []; strip.hidden = true;
+  form.append(strip, ta, go);
   const bar = el("div","editing"), no = el("button",null,"取消"); bar.hidden = true; no.type = "button"; no.onclick = () => stopEdit(key);
   bar.append(el("span",null,"在改上一条，发出去会换掉它和它的回答"), no);
   box.append(el("h4",null,"问 AI"), log, chips, bar, form);
-  panels.set(key, {box, log, chips, ta, go, bar, live:null});
-  const fit = () => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 132) + "px"; go.disabled = !convo(key).busy && !ta.value.trim(); };
+  panels.set(key, {box, log, chips, ta, go, bar, pastes, live:null});
+  const fit = () => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 132) + "px"; go.disabled = !convo(key).busy && !ta.value.trim() && !pastes.length; };
+  let openAt = -1;   // 点开了哪张卡的全文预览
+  const draw = () => {
+    strip.textContent = ""; strip.hidden = !pastes.length; if (openAt >= pastes.length) openAt = -1;
+    pastes.forEach((x, i) => {
+      const chip = el("div","pchip"), main = el("button","pmain", x.slice(0, 200).replace(/\n{2,}/g, "\n")), foot = el("div","pfoot");
+      main.type = "button"; main.title = sizeLabel(x) + "，点一下展开预览，可直接修改"; main.onclick = () => { openAt = openAt === i ? -1 : i; draw(); };
+      const edit = el("button","pedit"); edit.type = "button"; edit.innerHTML = ICON_EDIT; edit.title = "展开预览，直接修改";
+      edit.onclick = main.onclick;
+      const rm = el("button","px","×"); rm.type = "button"; rm.title = rm.ariaLabel = "移除"; rm.onclick = () => { pastes.splice(i, 1); draw(); fit(); };
+      foot.append(el("span","pbadge","已粘贴"), edit); chip.append(main, foot, rm); strip.append(chip);
+    });
+    if (openAt >= 0){ const k = openAt, prev = el("textarea","pprev"); prev.value = pastes[k]; prev.spellcheck = false;
+      prev.oninput = () => { pastes[k] = prev.value; fit(); }; strip.append(prev); }
+  };
+  panels.get(key).draw = draw;
   ta.oninput = fit;
+  // 粘贴长文本：不塞进输入框，变成上面一张卡片，输入框里还能接着打字
+  ta.onpaste = e => {
+    const x = ((e.clipboardData && e.clipboardData.getData("text/plain")) || "").replace(/\r\n?/g, "\n").replace(/\s+$/, "");
+    if (!isLongPaste(x)) return;
+    e.preventDefault();
+    if (pastes.length >= PASTE_MAX_N){ toast("一次最多粘贴 " + PASTE_MAX_N + " 段"); return; }
+    if (pastes.reduce((n, y) => n + y.length, 0) + x.length > PASTE_MAX_TOTAL){ toast("粘贴的内容太长了，一次最多约 3 万字"); return; }
+    pastes.push(x); draw(); fit();
+  };
   ta.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229){ e.preventDefault(); form.requestSubmit ? form.requestSubmit() : form.onsubmit(e); } };
-  form.onsubmit = e => { e.preventDefault(); const c = convo(key); if (c.busy){ c.ctl && c.ctl.abort(); return; } const q = ta.value.trim(); if (!q) return; ta.value = ""; fit();
+  form.onsubmit = e => { e.preventDefault(); const c = convo(key); if (c.busy){ c.ctl && c.ctl.abort(); return; } const q = ta.value.trim(); if (!q && !pastes.length) return;
+    const text = joinPaste(q, pastes); pastes.length = 0; draw(); ta.value = ""; fit();
     if (c.editing){ const i = c.turns.indexOf(c.editing); c.editing = null; if (i >= 0) c.turns.splice(i); }
-    ask(key, q); };
+    ask(key, text); };
   o.chips.forEach(([lab, q]) => { const b = el("button","chip",lab); b.type = "button"; b.onclick = () => ask(key, q, lab); chips.append(b); });
   queueMicrotask(() => paintAsk(key));
   return box;
@@ -1881,7 +1976,7 @@ function paintAsk(key){
   P.bar.hidden = !c.editing;
   c.turns.forEach((t, i) => {
     if (t.role === "user"){
-      const bubble = el("div","me" + (t.fail ? " failed" : ""),t.show || t.content);
+      const bubble = msgBubble(t);
       P.log.append(t.fail ? bubble : userMsg(key, t, bubble, i === lastUser));
       failed = t.fail ? [t, i] : null;
     } else {
@@ -1899,7 +1994,7 @@ function paintAsk(key){
   if (c.err) P.log.append(el("p","aierr",c.err));
   P.chips.hidden = (!c.o.keepChips && c.turns.length > 0) || c.busy;
   P.go.innerHTML = c.busy ? ICON_STOP : ICON_SEND; P.go.setAttribute("aria-label", c.busy ? "暂停" : "发送"); P.go.title = c.busy ? "暂停" : "";
-  P.go.disabled = !c.busy && !P.ta.value.trim();
+  P.go.disabled = !c.busy && !P.ta.value.trim() && !P.pastes.length;
   if (L.clientHeight) L.scrollTop = atEnd ? L.scrollHeight : top;
 }
 function aiFollow(key, force){
@@ -1910,11 +2005,13 @@ async function ask(key, text, label){
   const c = convo(key); if (c.busy || !sample || (aiOff && key !== "A") || !c.o) return;
   c.editing = null;
   c.turns.push({role:"user", content:text, show:label || text, at:Date.now()});
-  logEv("ask", {key, text:(label || text).slice(0, 300)});
+  const sp = splitPaste(text);
+  logEv("ask", {key, text:(label || (sp.text + (sp.pastes.length ? ` [粘贴 ${sp.pastes.length} 段]` : ""))).slice(0, 300)});   // 使用记录会进公开的汇总页，粘贴的内容不写进去
   const mine = c.turns[c.turns.length - 1];
   c.busy = true; c.partial = ""; c.shown = ""; c.rate = CPS; c.carry = 0; c.follow = true; c.err = ""; c.lessons = []; c.acts = []; c.ctl = new AbortController();
   paintAsk(key); aiFollow(key, true);
   const input = [{role:"user", content:c.o.rules()}, ...sent(c.turns).slice(key === "A" ? -24 : -16).map(({role, content, acts}) => ({role, content: content || (acts || []).join("；")}))];
+  for (let n = input.reduce((a, m) => a + m.content.length, 0); n > 50000 && input.length > 2; ) { n -= input[1].content.length; input.splice(1, 1); }   // 服务器一次最多收 6 万字，先丢最早的
   try {
     const reply = text => Object.assign({role:"assistant", content:text}, c.lessons.length ? {lessons:c.lessons.slice(0,8)} : {}, c.acts.length ? {acts:c.acts.slice(0,20)} : {});
     c.reply = reply;
@@ -1974,7 +2071,13 @@ const pageAsk = () => askSec("A", {rules:aiPageRules, chips:AI_CHIPS, keepChips:
 // 更早的对话由服务器压缩成记忆。保存、压缩、清空排成一队，免得互相覆盖
 let aiMem = "", aiMemFetched = false, aiCompact = null, aiQueue = Promise.resolve(), aiGen = 0;
 const aiLater = job => { aiQueue = aiQueue.then(job).catch(() => {}); };
-function saveAiChat(turns){ return db.doc("aichat/main").set({turns:turns.slice(-40), at:new Date().toISOString()}); }
+// 服务器对一段对话的总长度有上限（20 万字），粘贴的内容多了就丢最早的几条
+function fitChat(turns){
+  turns = turns.slice(-40); let n = JSON.stringify(turns).length;
+  while (n > 180000 && turns.length > 1){ n -= JSON.stringify(turns[0]).length + 1; turns = turns.slice(1); }
+  return turns;
+}
+function saveAiChat(turns){ return db.doc("aichat/main").set({turns:fitChat(turns), at:new Date().toISOString()}); }
 function syncAiChat(evenEmpty){
   if (!db || !writable) return;
   const gen = aiGen;
