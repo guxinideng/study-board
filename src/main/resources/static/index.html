@@ -1336,6 +1336,7 @@ function renderNext(){
   btn.disabled = !writable || !loaded; btn.dataset.n = ns[0];
 }
 
+const unfinished = new Set();   // 这次打开页面后，哪些模块还没学完过
 function renderBoard(){
   const s = stats(), nx = nextN();
   const board = $("board");
@@ -1356,6 +1357,8 @@ function renderBoard(){
       const [name,lo,hi] = m, key = lo+"";
       let mdn=0, rs=0, re=0; for(let i=lo;i<=hi;i++){ if(done.has(i)) mdn++; else { rs+=secs(CAT[i-1][1]); re+=estSec(i); } }
       const complete = mdn===hi-lo+1;
+      // 列表里学完的模块刷新页面时默认收起；但正在看着的这个刚好被打完，就让它开着，不然下面的内容会一下子上移
+      if (!complete) unfinished.add(key); else if (!(key in closed) && unfinished.has(key)) closed[key] = false;
       const isClosed = key in closed ? closed[key] : (view==="list" && complete);
       const box = el("div","mod"+(isClosed?" closed":"")); box.dataset.k = key;
       const hd = el("button","mod-h"); hd.type="button"; hd.setAttribute("aria-expanded", String(!isClosed));
