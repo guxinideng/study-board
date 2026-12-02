@@ -636,10 +636,10 @@ html:not(.settled),html:not(.settled) *{overflow-anchor:none}
     let r, j = null;
     const head = body !== undefined ? {"Content-Type":"application/json"} : {};
     if (changedAt) Object.assign(head, {"X-Device":deviceId(), "X-Changed-At":String(changedAt), "X-Sent-At":String(Date.now())});
-    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 15000);
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 6000);   // 连接卡死时别干等太久，6 秒没回就换条连接重发
     try {
       try { r = await fetch(path, {method, credentials:"same-origin", signal:ac.signal, headers: head, body: body !== undefined ? JSON.stringify(body) : undefined}); }
-      catch(e){ throw {code:"unavailable"}; }
+      catch(e){ throw {code:"unavailable", timeout: ac.signal.aborted}; }
       if (r.status === 401){ showGate(); throw {code:"unavailable", status:401}; }
       if (r.status === 404 && (method === "GET" || method === "DELETE")) return null;
       if (!r.ok){ let m = ""; try { m = (await r.json()).error || ""; } catch(_){} throw {code: r.status === 400 ? "rejected" : "unavailable", status:r.status, message:m}; }
@@ -691,7 +691,7 @@ html:not(.settled),html:not(.settled) *{overflow-anchor:none}
     return call(METHOD[op.kind], op.url, op.body, op.kind === "event" ? undefined : op.at);
   }
   async function run(){
-    const skip = new Set();
+    const skip = new Set(), again = new Set();
     for (;;){
       if (gateWait) return;
       const op = readQ().find(o => !skip.has(o.v)); if (!op) return;
@@ -702,6 +702,7 @@ html:not(.settled),html:not(.settled) *{overflow-anchor:none}
         } else if ([400, 413, 422].includes(e.status)){   // 服务器明确不收，重试也没用，别堵住后面的
           dropped.add(op.url); console.warn("这条服务器不收，丢掉了", op.url, e.message);
         } else if (e.status === 500){ skip.add(op.v); continue; }
+        else if (e.timeout && !again.has(op.v)){ again.add(op.v); continue; }   // 请求卡住超时：马上换条新连接再发一次，不等下一轮
         else return;   // 没网、超时、网关错误、要登录：整队等下次
       }
       writeQ(readQ().filter(o => o.v !== op.v));
@@ -714,11 +715,11 @@ html:not(.settled),html:not(.settled) *{overflow-anchor:none}
     let tag = $("pend");
     clearTimeout(paintPending.t);
     if (!n.length){ if (tag) tag.hidden = true; return; }
-    paintPending.t = setTimeout(() => {   // 正常情况一两秒就传完了，不闪出来
+    paintPending.t = setTimeout(() => {   // 正常情况一两秒就传完了，偶尔卡一下重发也别闪出来
       if (!tag){ tag = document.createElement("div"); tag.id = "pend"; tag.className = "pend"; tag.setAttribute("role","status"); document.body.append(tag); }
       const m = readQ().filter(o => o.kind !== "event").length;
       tag.textContent = `${m} 项改动先存在本机，连上后自动上传`; tag.hidden = !m;
-    }, 3000);
+    }, 7000);
   }
 
   const snapOf = (c, fromCache) => ({docs:[...(cache.get(c) || new Map())].map(([id, v]) => ({id, data:() => v})), metadata:{fromCache:!!fromCache}});
