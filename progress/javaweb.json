@@ -1,11 +1,11 @@
 {
  "course": "黑马程序员新版 JavaWeb + AI",
- "updated": "2026-12-01",
+ "updated": "2026-12-02",
  "total": 200,
- "done": 76,
+ "done": 77,
  "weeklyGoal": 20,
- "thisWeek": 4,
- "next": 77,
+ "thisWeek": 5,
+ "next": 78,
  "phases": [
   {
    "name": "前端基础",
@@ -636,7 +636,7 @@
       74,
       83
      ],
-     "done": 3,
+     "done": 4,
      "count": 10,
      "lessons": [
       {
@@ -664,8 +664,8 @@
        "n": 77,
        "title": "部门管理-列表查询-接口开发",
        "duration": "30:38",
-       "done": false,
-       "date": null
+       "done": true,
+       "date": "2026-12-02"
       },
       {
        "n": 78,
@@ -1698,6 +1698,12 @@
   }
  ],
  "days": [
+  {
+   "date": "2026-12-02",
+   "lessons": [
+    77
+   ]
+  },
   {
    "date": "2026-11-30",
    "lessons": [
