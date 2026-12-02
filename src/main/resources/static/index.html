@@ -710,14 +710,16 @@ html:not(.settled),html:not(.settled) *{overflow-anchor:none}
   }
   let chain = Promise.resolve();
   const drain = () => chain = chain.then(() => navigator.locks ? navigator.locks.request("board-sync", run) : run()).catch(e => console.error(e));
+  // 问 AI 的对话记录只是留个底，后台悄悄补传就行，不拿提示打扰；卡了 2 分钟以上才算
+  const worthShowing = o => o.kind !== "event" && (!/^\/api\/store\/(aichat|aimem|lchat|qchat)\//.test(o.url) || Date.now() - o.at > 120000);
   function paintPending(){
-    const n = readQ().filter(o => o.kind !== "event");
+    const n = readQ().filter(worthShowing);
     let tag = $("pend");
     clearTimeout(paintPending.t);
     if (!n.length){ if (tag) tag.hidden = true; return; }
     paintPending.t = setTimeout(() => {   // 正常情况一两秒就传完了，偶尔卡一下重发也别闪出来
       if (!tag){ tag = document.createElement("div"); tag.id = "pend"; tag.className = "pend"; tag.setAttribute("role","status"); document.body.append(tag); }
-      const m = readQ().filter(o => o.kind !== "event").length;
+      const m = readQ().filter(worthShowing).length;
       tag.textContent = `${m} 项改动先存在本机，连上后自动上传`; tag.hidden = !m;
     }, 7000);
   }
@@ -763,7 +765,7 @@ html:not(.settled),html:not(.settled) *{overflow-anchor:none}
     refetchAll(); window.dispatchEvent(new Event("board-sync"));
   }
   let tick = 0;
-  setInterval(() => { if (++tick % 3 === 0) syncNow(); else if (readQ().length && !gateWait) drain(); }, 10000);
+  setInterval(() => { if (++tick % 3 === 0) syncNow(); else if (readQ().length && !gateWait) drain(); paintPending(); }, 10000);
   window.addEventListener("online", syncNow);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && !gateWait) syncNow(); });
 
