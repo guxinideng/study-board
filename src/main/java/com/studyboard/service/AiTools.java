@@ -175,7 +175,7 @@ public class AiTools {
     private Outcome webSearch(String query, boolean news) {
         if (query.isEmpty()) throw new IllegalArgumentException("搜索词不能为空");
         try {
-            List<WebSearch.Hit> hits = news ? web.news(cut(query, 200), 8) : web.search(cut(query, 200), 6);
+            List<WebSearch.Hit> hits = news ? web.news(cut(query, 200), 9) : web.search(cut(query, 200), 8);
             ArrayNode arr = json.createArrayNode();
             for (WebSearch.Hit h : hits)
                 arr.add(obj().put("title", cut(h.title(), 120)).put("url", h.url()).put("snippet", cut(h.snippet(), 450)));

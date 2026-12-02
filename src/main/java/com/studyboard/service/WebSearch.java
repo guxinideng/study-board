@@ -23,8 +23,9 @@ import org.springframework.web.util.HtmlUtils;
 
 /**
  * 联网搜索，只给 AI 在他明确要求搜索时用。
- * 普通搜索先走 DeepSeek 自己的搜索接口（用同一个 key，按次计费），失败了退回 DuckDuckGo 网页版；
- * 新闻读谷歌新闻的 RSS。后两个不需要 key。
+ * 几个来源同时搜、合并去重：DuckDuckGo 网页版和谷歌新闻 RSS 不需要 key，是主力；
+ * DeepSeek 自己的搜索接口（同一个 key，按次计费）只出少量结果当补充，它出问题不影响别的来源，
+ * 也不会让对话用的额度被搜索占着。哪个来源失败了就跳过。
  */
 @Component
 public class WebSearch {
@@ -48,14 +49,54 @@ public class WebSearch {
 
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).followRedirects(HttpClient.Redirect.NORMAL).build();
 
+    /** 普通网页搜索：DuckDuckGo 为主，DeepSeek 补几条 */
     public List<Hit> search(String query, int max) throws Exception {
-        try {
-            List<Hit> hits = deepSeek(query, max);
-            if (!hits.isEmpty()) return hits;
-        } catch (Exception e) {
-            log.warn("DeepSeek 搜索没成功，改用备用搜索：{}", e.getMessage());
+        return merge(max, List.of(() -> duck(query, max), () -> deepSeek(query, 3)));
+    }
+
+    /** 新闻：谷歌新闻为主，DuckDuckGo 和 DeepSeek 各补几条 */
+    public List<Hit> news(String query, int max) throws Exception {
+        return merge(max, List.of(() -> googleNews(query, max), () -> duck(query + " 新闻", 3), () -> deepSeek(query, 3)));
+    }
+
+    interface Source {
+        List<Hit> get() throws Exception;
+    }
+
+    /** 同时发出去，各取所长：按来源轮流取，网址相同的只留一条；全都失败才报错 */
+    private List<Hit> merge(int max, List<Source> sources) throws Exception {
+        List<java.util.concurrent.CompletableFuture<List<Hit>>> fs = new ArrayList<>();
+        List<String> errors = new ArrayList<>();
+        for (Source src : sources)
+            fs.add(java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+                try {
+                    return src.get();
+                } catch (Exception e) {
+                    synchronized (errors) {
+                        errors.add(String.valueOf(e.getMessage()));
+                    }
+                    return List.<Hit>of();
+                }
+            }));
+        List<List<Hit>> lists = new ArrayList<>();
+        for (var f : fs) lists.add(f.get(25, java.util.concurrent.TimeUnit.SECONDS));
+        List<Hit> out = new ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (int i = 0; out.size() < max; i++) {
+            boolean any = false;
+            for (List<Hit> l : lists) {
+                if (i >= l.size()) continue;
+                any = true;
+                Hit h = l.get(i);
+                if (out.size() < max && seen.add(h.url().replaceAll("[#?].*$", "").replaceAll("/+$", ""))) out.add(h);
+            }
+            if (!any) break;
         }
-        return duck(query, max);
+        if (out.isEmpty() && errors.size() == sources.size()) {
+            log.warn("搜索来源全部失败：{}", errors);
+            throw new IllegalStateException("所有搜索来源都没连上");
+        }
+        return out;
     }
 
     private List<Hit> deepSeek(String query, int max) throws Exception {
@@ -102,7 +143,7 @@ public class WebSearch {
     private static final Pattern ITEM_SRC = Pattern.compile("<source[^>]*>(.*?)</source>", Pattern.DOTALL);
 
     /** 谷歌新闻的 RSS：找新闻报道用，不需要 key。摘要位置写“来源 · 日期”。 */
-    public List<Hit> news(String query, int max) throws Exception {
+    private List<Hit> googleNews(String query, int max) throws Exception {
         String url = "https://news.google.com/rss/search?hl=zh-CN&gl=CN&ceid=CN:zh-Hans&q=" + URLEncoder.encode(query, StandardCharsets.UTF_8);
         HttpRequest req = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(15))
                 .header("User-Agent", UA).GET().build();
