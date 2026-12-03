@@ -522,7 +522,8 @@ html.over-ai .sheet{z-index:32}
 /* 页面刚打开、内容还没画完时不放侧栏动画，版面一次到位，不然下面的内容会被一路挤着乱跑 */
 html:not(.settled) body,html:not(.settled) .sheet{transition:none!important}
 /* 这段时间也别让浏览器自动挪滚动位置：Mac 应用的内核会在放回原位后又把页面推走几百像素 */
-html:not(.settled),html:not(.settled) *{overflow-anchor:none}
+/* 浏览器自带的“滚动锚定”会在重画时自己挪滚动位置（打卡后、自动同步后页面往下跳），位置都由我们自己管，整页关掉 */
+html,html *{overflow-anchor:none}
 .gate{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background-color:var(--bg);background-image:radial-gradient(var(--dot) 1px,transparent 1.2px);background-size:18px 18px}
 .gate form{width:min(340px,100%);background:var(--paper);border-radius:14px;box-shadow:var(--shadow);padding:26px 24px 22px;display:flex;flex-direction:column;gap:12px}
 .gate h1{font-size:24px;margin:0 0 6px}
