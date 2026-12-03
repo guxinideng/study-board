@@ -1620,7 +1620,10 @@ function mark(n, date){
   if (!db || !writable) return;
   const was = done.has(n);
   stampTap(n); outbox.set(n, date); saveOutbox(); recompute();
-  fx = {n, dir: was ? 0 : 1}; render(); flush(); logEv(was ? "redate" : "check", {n, date});
+  fx = {n, dir: was ? 0 : 1}; render();
+  // 右侧详情栏正跟着“下一节”：打卡的同一瞬间就换到新的下一节，别等服务器确认后再整栏跳一下
+  if (sheetOpen && sheetAuto && curN === autoDockN && done.has(curN) && nextN()){ autoDockN = nextN(); openSheet(autoDockN, true); }
+  flush(); logEv(was ? "redate" : "check", {n, date});
 }
 function unmark(n){
   if (!db || !writable) return;
