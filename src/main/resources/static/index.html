@@ -237,11 +237,9 @@ h1{font-family:var(--serif);font-weight:700;font-size:30px;line-height:1.2;margi
 .cell.nx{background:var(--paper);box-shadow:inset 0 0 0 2px var(--accent);color:var(--accent)}
 .cell.nx::after{content:"下一节";position:absolute;top:3px;left:0;right:0;text-align:center;font-size:9px;letter-spacing:.05em}
 .cell.nx .n{margin-top:8px}
-.cell.pending,.row.pending{animation:pend .2s .3s forwards}
-@keyframes pend{to{opacity:.55}}
+/* 还没存到服务器的格子以前会变淡，确认后又亮回来，看着像闪了一下；他不要这种提示，就不再变淡 */
 .cell.pop{animation:pop .24s cubic-bezier(.2,1.5,.4,1)}
 .row.pop .ck{animation:pop .24s cubic-bezier(.2,1.5,.4,1)}
-.cell.pop.pending{animation:pop .24s cubic-bezier(.2,1.5,.4,1),pend .2s .3s forwards}
 @keyframes pop{0%{transform:scale(1);filter:brightness(1.3)}45%{transform:scale(1.1)}100%{transform:scale(1);filter:none}}
 #sDone{display:inline-block}
 #sDone.up{animation:rollUp .26s cubic-bezier(.2,1,.3,1)}
