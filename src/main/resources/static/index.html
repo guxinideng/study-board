@@ -1745,6 +1745,21 @@ function paintLive(key){
   if (!P.live.classList.contains("live")){ const first = liveNode(Object.assign({}, c, {shown:""})); const w = el("div","ans live"); P.live.replaceWith(w); P.live = w; }
   patchLive(P.live, c.shown);
 }
+// 回答还在出字时他往上翻：先不跟了，让他看上面；他自己翻回最底下，再接着跟
+function hookHold(key, b){
+  if (!b || b._holdKey === key) return; b._holdKey = key;
+  const c = convo(key);
+  const leave = () => { if (c.busy){ c.hold = true; c.follow = false; } };
+  b.addEventListener("wheel", e => { if (e.deltaY < 0) leave(); }, {passive:true});
+  let ty = null;
+  b.addEventListener("touchstart", e => { ty = e.touches[0].clientY; }, {passive:true});
+  b.addEventListener("touchmove", e => { if (ty != null && e.touches[0].clientY - ty > 4) leave(); }, {passive:true});
+  b.addEventListener("pointerdown", e => { if (e.offsetX > b.clientWidth) leave(); }, {passive:true});   // 拖滚动条
+  b.addEventListener("keydown", e => { if (["ArrowUp","PageUp","Home"].includes(e.key) || (e.key === " " && e.shiftKey)) leave(); });
+  b.addEventListener("scroll", () => {
+    if (c.hold && b.scrollHeight - b.clientHeight - b.scrollTop < 6){ c.hold = false; c.follow = true; if (c.busy) typeOut(key); }
+  }, {passive:true});
+}
 // 换行时不一下子跳过去，几帧内滑到底；他自己往上翻了就不跟
 function glide(key){
   const P = livePanel(key), b = P && convo(key).o.scroller(); if (!b) return;
@@ -1761,7 +1776,7 @@ function typeOut(key){
     if (!c.busy || (c.ctl && c.ctl.signal.aborted)){ if (c.typed) c.typed(); return; }
     const dt = Math.min(Math.max(now - last, 0), 100) / 1000; last = now;
     const rest = Array.from(c.partial.slice(c.shown.length)), b = livePanel(key) && c.o.scroller();
-    if (b) c.follow = nearEnd(b);
+    if (b){ hookHold(key, b); c.follow = !c.hold && nearEnd(b); }
     if (rest.length){
       const instant = document.hidden || !livePanel(key) || reduceMotion();
       c.rate += (Math.min(CPS + rest.length * .04, CPS_MAX) - c.rate) * Math.min(1, dt * 2);
@@ -1983,7 +1998,7 @@ function paintAsk(key){
   if (aiOff && key !== "A"){ P.box.remove(); return; }
   const c = convo(key), L = P.log, top = L.scrollTop;
   // 题目页刚打开时从对话开头看起（正在回答的除外）；已经画过的，原来贴着底才继续跟着
-  const atEnd = L.childElementCount ? L.scrollHeight - top - L.clientHeight < 120 : !(key[0] === "Q" && !c.busy);
+  const atEnd = c.hold ? false : L.childElementCount ? L.scrollHeight - top - L.clientHeight < 120 : !(key[0] === "Q" && !c.busy);
   L.textContent = "";
   if (key === "A" && aiMem){
     const d = el("details","ai-mem"); d.open = !!c.memOpen; d.ontoggle = () => { c.memOpen = d.open; };
@@ -2018,6 +2033,7 @@ function paintAsk(key){
 }
 function aiFollow(key, force){
   const P = livePanel(key), b = P && convo(key).o.scroller(); if (!b) return;
+  hookHold(key, b); if (!force && convo(key).hold) return;   // 他翻上去看了，别拽回底部
   if (force || b.scrollHeight - b.scrollTop - b.clientHeight < 120) b.scrollTop = b.scrollHeight;
 }
 async function ask(key, text, label){
@@ -2027,7 +2043,7 @@ async function ask(key, text, label){
   const sp = splitPaste(text);
   logEv("ask", {key, text:(label || (sp.text + (sp.pastes.length ? ` [粘贴 ${sp.pastes.length} 段]` : ""))).slice(0, 300)});   // 使用记录会进公开的汇总页，粘贴的内容不写进去
   const mine = c.turns[c.turns.length - 1];
-  c.busy = true; c.partial = ""; c.shown = ""; c.rate = CPS; c.carry = 0; c.follow = true; c.err = ""; c.lessons = []; c.acts = []; c.ctl = new AbortController();
+  c.busy = true; c.partial = ""; c.shown = ""; c.rate = CPS; c.carry = 0; c.follow = true; c.hold = false; c.err = ""; c.lessons = []; c.acts = []; c.ctl = new AbortController();
   paintAsk(key); aiFollow(key, true);
   const input = [{role:"user", content:c.o.rules() + `\n现在是 ${stampText(Date.now(), true)}。下面每条对话前面方括号〔〕里的是那条消息发出的时间，只供你判断先后和隔了多久，回答里不要写这种方括号时间。`}, ...sent(c.turns).slice(key === "A" ? -24 : -16).map(({role, content, acts, at}) => ({role, content: (at ? `〔${stampText(at, true)}〕` : "") + (content || (acts || []).join("；"))}))];
   for (let n = input.reduce((a, m) => a + m.content.length, 0); n > 50000 && input.length > 2; ) { n -= input[1].content.length; input.splice(1, 1); }   // 服务器一次最多收 6 万字，先丢最早的
@@ -2070,7 +2086,7 @@ async function ask(key, text, label){
     if (why) mine.fail = why;
   } finally {
     c.busy = false; c.ctl = null; c.partial = ""; c.shown = ""; if (c.timer){ if (c.timer.f) cancelAnimationFrame(c.timer.f); else clearTimeout(c.timer.t); } c.timer = 0;
-    paintAsk(key); aiFollow(key);
+    paintAsk(key); aiFollow(key); c.hold = false;
     if (c.o.done && c.turns.length) c.o.done(c.turns.map(slim));
   }
 }
