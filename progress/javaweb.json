@@ -2,10 +2,10 @@
  "course": "黑马程序员新版 JavaWeb + AI",
  "updated": "2026-12-03",
  "total": 200,
- "done": 78,
+ "done": 79,
  "weeklyGoal": 20,
- "thisWeek": 6,
- "next": 79,
+ "thisWeek": 7,
+ "next": 80,
  "phases": [
   {
    "name": "前端基础",
@@ -636,7 +636,7 @@
       74,
       83
      ],
-     "done": 5,
+     "done": 6,
      "count": 10,
      "lessons": [
       {
@@ -678,8 +678,8 @@
        "n": 79,
        "title": "部门管理-列表查询-前后端联调测试",
        "duration": "23:24",
-       "done": false,
-       "date": null
+       "done": true,
+       "date": "2026-12-03"
       },
       {
        "n": 80,
@@ -1698,6 +1698,12 @@
   }
  ],
  "days": [
+  {
+   "date": "2026-12-03",
+   "lessons": [
+    79
+   ]
+  },
   {
    "date": "2026-12-02",
    "lessons": [
