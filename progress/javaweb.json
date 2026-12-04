@@ -2,10 +2,10 @@
  "course": "黑马程序员新版 JavaWeb + AI",
  "updated": "2026-12-04",
  "total": 200,
- "done": 83,
+ "done": 85,
  "weeklyGoal": 20,
- "thisWeek": 11,
- "next": 84,
+ "thisWeek": 13,
+ "next": 86,
  "phases": [
   {
    "name": "前端基础",
@@ -717,22 +717,22 @@
       84,
       85
      ],
-     "done": 0,
+     "done": 2,
      "count": 2,
      "lessons": [
       {
        "n": 84,
        "title": "日志技术-Logback入门程序",
        "duration": "21:22",
-       "done": false,
-       "date": null
+       "done": true,
+       "date": "2026-12-04"
       },
       {
        "n": 85,
        "title": "日志技术-Logback配置文件&日志级别",
        "duration": "30:59",
-       "done": false,
-       "date": null
+       "done": true,
+       "date": "2026-12-04"
       }
      ]
     },
@@ -1698,6 +1698,13 @@
   }
  ],
  "days": [
+  {
+   "date": "2026-12-04",
+   "lessons": [
+    84,
+    85
+   ]
+  },
   {
    "date": "2026-12-03",
    "lessons": [
