@@ -2,10 +2,10 @@
  "course": "黑马程序员新版 JavaWeb + AI",
  "updated": "2026-12-07",
  "total": 200,
- "done": 85,
- "weeklyGoal": 20,
- "thisWeek": 0,
- "next": 86,
+ "done": 89,
+ "weeklyGoal": 25,
+ "thisWeek": 4,
+ "next": 90,
  "phases": [
   {
    "name": "前端基础",
@@ -742,36 +742,36 @@
       86,
       92
      ],
-     "done": 0,
+     "done": 4,
      "count": 7,
      "lessons": [
       {
        "n": 86,
        "title": "多表关系-一对多",
        "duration": "33:13",
-       "done": false,
-       "date": null
+       "done": true,
+       "date": "2026-12-07"
       },
       {
        "n": 87,
        "title": "多表关系-一对一&多对多",
        "duration": "16:29",
-       "done": false,
-       "date": null
+       "done": true,
+       "date": "2026-12-07"
       },
       {
        "n": 88,
        "title": "多表关系-多表设计案例",
        "duration": "18:17",
-       "done": false,
-       "date": null
+       "done": true,
+       "date": "2026-12-07"
       },
       {
        "n": 89,
        "title": "多表查询-概述",
        "duration": "13:44",
-       "done": false,
-       "date": null
+       "done": true,
+       "date": "2026-12-07"
       },
       {
        "n": 90,
@@ -1698,6 +1698,15 @@
   }
  ],
  "days": [
+  {
+   "date": "2026-12-07",
+   "lessons": [
+    86,
+    87,
+    88,
+    89
+   ]
+  },
   {
    "date": "2026-12-04",
    "lessons": [
