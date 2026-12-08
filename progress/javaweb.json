@@ -1,11 +1,11 @@
 {
  "course": "黑马程序员新版 JavaWeb + AI",
- "updated": "2026-12-07",
+ "updated": "2026-12-08",
  "total": 200,
- "done": 89,
+ "done": 90,
  "weeklyGoal": 25,
- "thisWeek": 4,
- "next": 90,
+ "thisWeek": 5,
+ "next": 91,
  "phases": [
   {
    "name": "前端基础",
@@ -742,7 +742,7 @@
       86,
       92
      ],
-     "done": 4,
+     "done": 5,
      "count": 7,
      "lessons": [
       {
@@ -777,8 +777,8 @@
        "n": 90,
        "title": "多表查询-内连接&外连接",
        "duration": "26:59",
-       "done": false,
-       "date": null
+       "done": true,
+       "date": "2026-12-08"
       },
       {
        "n": 91,
@@ -1698,6 +1698,12 @@
   }
  ],
  "days": [
+  {
+   "date": "2026-12-08",
+   "lessons": [
+    90
+   ]
+  },
   {
    "date": "2026-12-07",
    "lessons": [
