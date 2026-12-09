@@ -2,10 +2,10 @@
  "course": "黑马程序员新版 JavaWeb + AI",
  "updated": "2026-12-09",
  "total": 200,
- "done": 94,
+ "done": 95,
  "weeklyGoal": 25,
- "thisWeek": 9,
- "next": 95,
+ "thisWeek": 10,
+ "next": 96,
  "phases": [
   {
    "name": "前端基础",
@@ -802,7 +802,7 @@
       93,
       100
      ],
-     "done": 2,
+     "done": 3,
      "count": 8,
      "lessons": [
       {
@@ -823,8 +823,8 @@
        "n": 95,
        "title": "员工管理-分页查询-代码实现",
        "duration": "32:56",
-       "done": false,
-       "date": null
+       "done": true,
+       "date": "2026-12-09"
       },
       {
        "n": 96,
@@ -1702,7 +1702,8 @@
    "date": "2026-12-09",
    "lessons": [
     93,
-    94
+    94,
+    95
    ]
   },
   {
