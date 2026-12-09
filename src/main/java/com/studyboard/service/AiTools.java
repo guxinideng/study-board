@@ -65,7 +65,7 @@ public class AiTools {
                 "查他的学习进度：今天日期、已学几节、接下来没学的 4 节、本周（周一起）学了几节、每周目标、最近 7 天每天学了几节、哪几节（节数已经数好，直接用）。",
                 obj()));
         tools.add(tool("list_lessons",
-                "按节号范围查课程目录（标题、时长、学没学完、哪天学完），一次最多 30 节。",
+                "按节号范围查课程目录，一次最多 30 节。每节有：标题、时长、学没学完、哪天学完，还有页面上标的倍速（speed 数字，0 是只看结论、1 是原速；speedText 是页面上的写法）、学法等级 level（重点/要会/了解/只看结论）、按这个倍速看完要几分钟 suggestedMinutes。问“某节多少倍速”“要看多久”就查这里。",
                 obj().<ObjectNode>set("properties", obj()
                                 .<ObjectNode>set("from", intProp("起始节号，1–200"))
                                 .set("to", intProp("结束节号，1–200")))
@@ -89,7 +89,7 @@ public class AiTools {
                 obj().<ObjectNode>set("properties", obj().set("keyword", strProp("一个关键词，如 JWT、事务、分页")))
                         .set("required", json.createArrayNode().add("keyword"))));
         tools.add(tool("get_lesson",
-                "看某一节的全部资料：标题、时长、学没学完、为什么这样学、动手条目和勾没勾、面试题和参考答法、他以前在这节问过什么。讲某一节之前先调用它。",
+                "看某一节的全部资料：标题、时长、页面上标的倍速（speed/speedText）和按倍速看完要几分钟、学没学完、为什么这样学、动手条目和勾没勾、面试题和参考答法、他以前在这节问过什么。讲某一节之前先调用它。",
                 obj().<ObjectNode>set("properties", obj().set("n", intProp("第几节，1–200")))
                         .set("required", json.createArrayNode().add("n"))));
         tools.add(tool("get_question",
@@ -130,7 +130,9 @@ public class AiTools {
                 case "list_lessons" -> {
                     int from = a.path("from").asInt(1);
                     int to = Math.min(a.path("to").asInt(from), from + 29);
-                    yield new Outcome(write(board.listLessons(from, to)), "查了第 " + from + "–" + to + " 节", false);
+                    ArrayNode rows = json.createArrayNode();
+                    for (LessonRow r : board.listLessons(from, to)) rows.add(lessonBrief(r));
+                    yield new Outcome(write(rows), "查了第 " + from + "–" + to + " 节", false);
                 }
                 case "mark_lesson_done" -> {
                     int n = a.path("n").asInt(0);
@@ -204,12 +206,26 @@ public class AiTools {
         return new Outcome(write(Map.of("total", inTitle.size() + inBody.size(), "lessons", found)), "搜了“" + keyword + "”", false);
     }
 
+    /** 目录里的一行，再加上页面上标的倍速、学法等级和按倍速看完要几分钟 */
+    private ObjectNode lessonBrief(LessonRow r) {
+        ObjectNode o = json.valueToTree(r);
+        Double sp = guide.speed(r.n());
+        if (sp != null) {
+            o.put("speed", sp).put("speedText", CourseGuide.speedText(sp));
+            o.put("suggestedMinutes", CourseGuide.suggestedMinutes(r.duration(), sp));
+        }
+        String lv = guide.lesson(r.n()).path("level").asText("");
+        if (!lv.isEmpty()) o.put("level", lv);
+        return o;
+    }
+
     private Outcome getLesson(int n) {
         List<LessonRow> rows = board.listLessons(n, n);
         if (n < 1 || rows.isEmpty()) throw new IllegalArgumentException("没有第 " + n + " 节");
         LessonRow r = rows.get(0);
         ObjectNode o = guide.lesson(n);
         o.put("n", n).put("title", r.title()).put("duration", r.duration());
+        if (o.has("speed")) o.put("suggestedMinutes", CourseGuide.suggestedMinutes(r.duration(), o.path("speed").asDouble()));
         o.put("done", board.listDone().stream().anyMatch(d -> d.n() == n));
         board.listDone().stream().filter(d -> d.n() == n && d.doneDate() != null)
                 .forEach(d -> o.put("doneDate", d.doneDate().toString()));

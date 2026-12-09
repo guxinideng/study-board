@@ -47,6 +47,19 @@ class AiToolsTest {
         assertEquals(13, tools.definitions().size());
         assertTrue(call("web_search", "{\"query\":\"\"}").has("error"), "搜索词不能为空");
         assertTrue(call("search_lessons", "{\"keyword\":\"JWT\"}").path("total").asInt() > 0);
+        // 页面上标的倍速要让 AI 看得到：第 73 节是“了解 · 1.5 倍速”
+        JsonNode sp = call("get_lesson", "{\"n\":73}");
+        assertEquals(1.5, sp.path("speed").asDouble(), 0.001);
+        assertEquals("1.5x", sp.path("speedText").asText());
+        assertTrue(sp.path("suggestedMinutes").asDouble() > 0);
+        JsonNode row = call("list_lessons", "{\"from\":73,\"to\":73}").get(0);
+        assertEquals("1.5x", row.path("speedText").asText());
+        assertEquals("了解", row.path("level").asText());
+        assertEquals("1.5x", row.path("speedText").asText());
+        assertEquals("看结论", CourseGuide.speedText(0));
+        assertEquals("原速", CourseGuide.speedText(1));
+        assertEquals(10.0, CourseGuide.suggestedMinutes("20:00", 2), 0.001);
+        assertEquals(5.0, CourseGuide.suggestedMinutes("20:00", 0), 0.001);
         JsonNode l = call("get_lesson", "{\"n\":75}");
         assertEquals(75, l.path("n").asInt());
         assertTrue(l.path("handItems").size() > 0);

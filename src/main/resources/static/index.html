@@ -2038,6 +2038,32 @@ function aiFollow(key, force){
   hookHold(key, b); if (!force && convo(key).hold) return;   // 他翻上去看了，别拽回底部
   if (force || b.scrollHeight - b.scrollTop - b.clientHeight < 120) b.scrollTop = b.scrollHeight;
 }
+// 把首页上他能看到的信息整理成一段话，每次问 AI 都带上，数字用页面自己的算法，和屏幕上一致
+function pageDigest(){
+  if (!haveData) return "";
+  const s = stats(), L = ["【打卡板首页现在显示的内容，数字和他屏幕上一致】"];
+  L.push(`今天 ${md(s.t)} ${WD[new Date(toUTC(s.t)).getUTCDay()]}。已学 ${done.size}/200 节（${Math.round(done.size/2)}%），没学 ${s.remain} 节。`);
+  const left = goal - s.week;
+  L.push(`本周（周一算起）学了 ${s.week} 节，每周目标 ${goal} 节，` + (left > 0 ? `还差 ${left} 节` : "本周目标已完成")
+    + (s.eta ? `；按每周目标预计 ${cn(s.eta, true)} 学完` : "；200 节全部学完了") + (s.streak ? `；已连续 ${s.streak} 周达标` : "") + "。");
+  L.push("最近 8 周每周学完的节数（从周一起算）：" + s.bars.map(b => `${md(b.s)}起 ${b.v}`).join("、") + "。");
+  let est = 0; for (let i = 1; i <= 200; i++) if (!done.has(i)) est += estSec(i);
+  L.push(`视频还剩 ${hrs(TOTAL_SEC - s.doneSec)}（原速）` + (s.remain ? `，按每节建议的倍速看只要 ${hrs(est)}` : "") + `；已看完 ${hrs(s.doneSec)}。`);
+  const plan = planList();
+  if (plan.length){
+    const raw = plan.reduce((a, n) => a + secs(CAT[n-1][1]), 0), sug = plan.reduce((a, n) => a + estSec(n), 0);
+    L.push(`“下次学”卡片：${plan.map(n => { const x = g(n); return `第 ${n} 节「${CAT[n-1][0]}」时长 ${CAT[n-1][1]}，${x ? lvTxt(x) : "没有学法资料"}，按建议约 ${hrs(estSec(n))}`; }).join("；")}。四节合计原速 ${hrs(raw)}，按建议倍速约 ${hrs(sug)}。`);
+  }
+  L.push("各模块进度（已学/总数；剩余时间先写原速、再写按建议倍速；括号后是他自己写的提示）：");
+  PHASES.forEach(p => p.mods.forEach(([name, lo, hi]) => {
+    let k = 0, rs = 0, re = 0; for (let i = lo; i <= hi; i++){ if (done.has(i)) k++; else { rs += secs(CAT[i-1][1]); re += estSec(i); } }
+    L.push(`- ${p.name} · ${name}（第 ${lo}–${hi} 节）：${k}/${hi-lo+1}` + (k === hi-lo+1 ? " 学完了" : `，剩 ${hrs(rs)}，按建议约 ${hrs(re)}`) + (MODNOTE[lo] ? `（${MODNOTE[lo]}）` : ""));
+  }));
+  const q = quizLog.get(today());
+  if (q && QS[q.id]) L.push(`今天的每日一题：${q.id}（第 ${q.n} 节）「${QS[q.id][0]}」，${q.seen ? "他已经翻看过答案" : "他还没翻看答案"}。`);
+  L.push("每一节的倍速、学法等级、时长不在这里一一列出：用 list_lessons / get_lesson 查（有 speed 倍速、level、suggestedMinutes 这些字段），不要猜。");
+  return L.join("\n");
+}
 async function ask(key, text, label){
   const c = convo(key); if (c.busy || !sample || (aiOff && key !== "A") || !c.o) return;
   c.editing = null;
@@ -2047,7 +2073,7 @@ async function ask(key, text, label){
   const mine = c.turns[c.turns.length - 1];
   c.busy = true; c.partial = ""; c.shown = ""; c.rate = CPS; c.carry = 0; c.follow = true; c.hold = false; c.err = ""; c.lessons = []; c.acts = []; c.ctl = new AbortController();
   paintAsk(key); aiFollow(key, true);
-  const input = [{role:"user", content:c.o.rules() + `\n现在是 ${stampText(Date.now(), true)}。下面每条对话前面方括号〔〕里的是那条消息发出的时间，只供你判断先后和隔了多久，回答里不要写这种方括号时间。`}, ...sent(c.turns).slice(key === "A" ? -24 : -16).map(({role, content, acts, at}) => ({role, content: (at ? `〔${stampText(at, true)}〕` : "") + (content || (acts || []).join("；"))}))];
+  const input = [{role:"user", content:c.o.rules() + "\n\n" + pageDigest() + `\n现在是 ${stampText(Date.now(), true)}。下面每条对话前面方括号〔〕里的是那条消息发出的时间，只供你判断先后和隔了多久，回答里不要写这种方括号时间。`}, ...sent(c.turns).slice(key === "A" ? -24 : -16).map(({role, content, acts, at}) => ({role, content: (at ? `〔${stampText(at, true)}〕` : "") + (content || (acts || []).join("；"))}))];
   for (let n = input.reduce((a, m) => a + m.content.length, 0); n > 50000 && input.length > 2; ) { n -= input[1].content.length; input.splice(1, 1); }   // 服务器一次最多收 6 万字，先丢最早的
   try {
     let answeredAt = 0;

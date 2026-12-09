@@ -106,12 +106,34 @@ public class CourseGuide {
         return out;
     }
 
+    /** 页面上这一节标的倍速：0 只看结论，1 原速，1.5 就是 1.5 倍速；没有这一节的资料返回 null */
+    public Double speed(int n) {
+        JsonNode r = guide.get(String.valueOf(n));
+        return r == null || !r.path(1).isNumber() ? null : r.path(1).asDouble();
+    }
+
+    /** 倍速的文字，和页面上一样：看结论 / 原速 / 1.5x */
+    public static String speedText(double sp) {
+        return sp == 0 ? "看结论" : sp == 1 ? "原速" : (sp == Math.rint(sp) ? String.valueOf((int) sp) : String.valueOf(sp)) + "x";
+    }
+
+    /** 按这个倍速看完要多久（分钟，一位小数）；“看结论”按原时长的四分之一算，和页面一致 */
+    public static double suggestedMinutes(String duration, double sp) {
+        String[] t = duration.split(":");
+        double sec = Integer.parseInt(t[0]) * 60 + Integer.parseInt(t[1]);
+        return Math.round((sp == 0 ? sec * .25 : sec / sp) / 6.0) / 10.0;
+    }
+
     /** 一节的学法资料 */
     public ObjectNode lesson(int n) {
         ObjectNode o = lenient.createObjectNode();
         JsonNode r = guide.get(String.valueOf(n));
         if (r != null) {
             for (String lv : LEVELS) if (lv.startsWith(r.path(0).asText() + ":")) o.put("level", lv.substring(2));
+            if (r.path(1).isNumber()) {
+                o.put("speed", r.path(1).asDouble());
+                o.put("speedText", speedText(r.path(1).asDouble()));
+            }
             o.put("why", r.path(2).asText(""));
             if (!r.path(3).asText("").isEmpty()) o.put("howToPractice", r.path(3).asText());
             if (!r.path(5).asText("").isEmpty()) o.put("extra", r.path(5).asText());
