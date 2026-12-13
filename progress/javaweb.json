@@ -1,11 +1,11 @@
 {
  "course": "黑马程序员新版 JavaWeb + AI",
- "updated": "2026-12-12",
+ "updated": "2026-12-13",
  "total": 200,
- "done": 96,
- "weeklyGoal": 25,
- "thisWeek": 11,
- "next": 97,
+ "done": 99,
+ "weeklyGoal": 21,
+ "thisWeek": 14,
+ "next": 100,
  "phases": [
   {
    "name": "前端基础",
@@ -802,7 +802,7 @@
       93,
       100
      ],
-     "done": 4,
+     "done": 7,
      "count": 8,
      "lessons": [
       {
@@ -837,22 +837,22 @@
        "n": 97,
        "title": "员工管理-条件分页查询-基本实现",
        "duration": "33:58",
-       "done": false,
-       "date": null
+       "done": true,
+       "date": "2026-12-13"
       },
       {
        "n": 98,
        "title": "员工管理-条件分页查询-程序优化",
        "duration": "36:35",
-       "done": false,
-       "date": null
+       "done": true,
+       "date": "2026-12-13"
       },
       {
        "n": 99,
        "title": "员工管理-新增员工-保存员工基本信息",
        "duration": "30:16",
-       "done": false,
-       "date": null
+       "done": true,
+       "date": "2026-12-13"
       },
       {
        "n": 100,
@@ -1698,6 +1698,14 @@
   }
  ],
  "days": [
+  {
+   "date": "2026-12-13",
+   "lessons": [
+    97,
+    98,
+    99
+   ]
+  },
   {
    "date": "2026-12-10",
    "lessons": [
