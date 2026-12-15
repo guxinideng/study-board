@@ -334,6 +334,11 @@ h1{font-family:var(--serif);font-weight:700;font-size:30px;line-height:1.2;margi
 .sec p{margin:0;font-size:14px;line-height:1.75;text-wrap:pretty}
 .sec p+p{margin-top:4px}
 .sec pre{font:12px/1.65 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--bg);border-radius:8px;padding:10px 12px;overflow-x:auto;margin:6px 0;white-space:pre}
+.code{position:relative;margin:6px 0}
+.code>pre{margin:0;padding-right:44px}
+.code>button{position:absolute;top:6px;right:6px;width:28px;height:28px;padding:0;display:grid;place-items:center;border:1px solid var(--rule);border-radius:7px;background:var(--paper);color:var(--muted);cursor:pointer}
+.code>button:hover{color:var(--ink)}
+.code>button svg{width:14px;height:14px}
 .sec.extra h4{color:var(--week)}
 .sec.do h4{color:var(--accent)}
 .sec.do>p.it{position:relative;padding-left:24px;cursor:pointer;border-radius:6px;transition:color .15s;-webkit-user-select:none;user-select:none;outline:none}
@@ -1158,9 +1163,15 @@ function qaList(ids, src){
     d.append(s, el("p",null,q[1])); box.append(d); });
   return box;
 }
+// 代码块：右上角带一个复制按钮，点一下把整块代码放进剪贴板
+function codeBox(text){
+  const w = el("div","code"), pre = el("pre",null,text), b = copyButton(() => pre.textContent);
+  b.title = "复制代码"; b.setAttribute("aria-label","复制代码"); w.append(pre, b); return w;
+}
+const textHost = n => n.classList.contains("code") ? n.firstElementChild : n;   // 往代码块里加字要加进 pre，不能加到按钮旁边
 function tipNode(t){
   const w = document.createDocumentFragment(); let code = [];
-  const flush = () => { if (code.length){ w.append(el("pre",null,code.join("\n"))); code = []; } };
+  const flush = () => { if (code.length){ w.append(codeBox(code.join("\n"))); code = []; } };
   t.split("\n").forEach(l => { if (/;\s*(\/\/.*)?$/.test(l)) code.push(l); else { flush(); w.append(el("p",null,l)); } });
   flush(); return w;
 }
@@ -1697,7 +1708,7 @@ const ICON_STOP = '<svg viewBox="0 0 16 16" fill="currentColor"><rect x="3.8" y=
 function richText(t){
   const w = el("div","ans");
   t.split(/```[\w+-]*\n?/).forEach((part, i) => {
-    if (i % 2){ if (part.trim()) w.append(el("pre",null,part.replace(/\n+$/,""))); return; }
+    if (i % 2){ if (part.trim()) w.append(codeBox(part.replace(/\n+$/,""))); return; }
     part.split(/\n+/).forEach(l => { l = l.replace(/^#+\s*/,"").replace(/\*\*(.+?)\*\*/g,"$1").replace(/`([^`\n]+)`/g,"$1").trimEnd(); if (l.trim()) w.append(el("p",null,l)); });
   });
   return w;
@@ -1714,7 +1725,7 @@ function liveNode(c){
   if (!c.shown) { const w = el("div","wait"); w.append(el("span","shim","想一下"), el("i",null,"."), el("i",null,"."), el("i",null,".")); return w; }
   const w = richText(c.shown); w.classList.add("live");
   [...w.children].forEach(x => x.dataset.t = x.textContent);
-  (w.lastElementChild || w).append(el("span","caret"));
+  textHost(w.lastElementChild || w).append(el("span","caret"));
   return w;
 }
 function addChars(box, text){
@@ -1734,12 +1745,12 @@ function patchLive(live, shown){
   fresh.forEach((f, i) => {
     const old = live.children[i], text = f.textContent;
     if (old && old.tagName === f.tagName && text.startsWith(old.dataset.t)){
-      if (text.length > old.dataset.t.length){ addChars(old, text.slice(old.dataset.t.length)); old.dataset.t = text; }
+      if (text.length > old.dataset.t.length){ addChars(textHost(old), text.slice(old.dataset.t.length)); old.dataset.t = text; }
     } else if (old){ f.dataset.t = text; old.replaceWith(f); }   // markdown 记号收掉了，这一段直接换
-    else { const n = document.createElement(f.tagName); n.dataset.t = text; addChars(n, text); live.append(n); }
+    else { const n = f.classList.contains("code") ? codeBox("") : document.createElement(f.tagName); n.dataset.t = text; addChars(textHost(n), text); live.append(n); }
   });
   while (live.children.length > fresh.length) live.lastElementChild.remove();
-  (live.lastElementChild || live).append(caret);
+  textHost(live.lastElementChild || live).append(caret);
 }
 const nearEnd = b => b.scrollHeight - b.scrollTop - b.clientHeight < 120;
 function paintLive(key){
@@ -1834,7 +1845,7 @@ function barButton(label, icon, fn){
   const b = el("button"); b.type = "button"; b.title = label; b.setAttribute("aria-label", label); b.innerHTML = icon; b.onclick = () => fn(b); return b;
 }
 const copyButton = text => barButton("复制", ICON_COPY, async b => {
-  const ok = await copyText(text); if (!ok){ toast("没复制上，长按文字手动选一下"); return; }
+  const ok = await copyText(typeof text === "function" ? text() : text); if (!ok){ toast("没复制上，长按文字手动选一下"); return; }
   b.innerHTML = ICON_OK; setTimeout(() => { b.innerHTML = ICON_COPY; }, 1200);
 });
 function withBar(side, node, bar, at){
