@@ -1,11 +1,11 @@
 {
  "course": "黑马程序员新版 JavaWeb + AI",
- "updated": "2026-12-14",
+ "updated": "2026-12-15",
  "total": 200,
- "done": 99,
+ "done": 100,
  "weeklyGoal": 21,
- "thisWeek": 0,
- "next": 100,
+ "thisWeek": 1,
+ "next": 101,
  "phases": [
   {
    "name": "前端基础",
@@ -802,7 +802,7 @@
       93,
       100
      ],
-     "done": 7,
+     "done": 8,
      "count": 8,
      "lessons": [
       {
@@ -858,8 +858,8 @@
        "n": 100,
        "title": "员工管理-新增员工-批量保存员工工作经历",
        "duration": "32:25",
-       "done": false,
-       "date": null
+       "done": true,
+       "date": "2026-12-15"
       }
      ]
     },
@@ -1698,6 +1698,12 @@
   }
  ],
  "days": [
+  {
+   "date": "2026-12-15",
+   "lessons": [
+    100
+   ]
+  },
   {
    "date": "2026-12-13",
    "lessons": [
