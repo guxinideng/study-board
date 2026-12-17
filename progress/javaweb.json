@@ -1,11 +1,11 @@
 {
  "course": "黑马程序员新版 JavaWeb + AI",
- "updated": "2026-12-16",
+ "updated": "2026-12-17",
  "total": 200,
- "done": 101,
+ "done": 102,
  "weeklyGoal": 21,
- "thisWeek": 2,
- "next": 102,
+ "thisWeek": 3,
+ "next": 103,
  "phases": [
   {
    "name": "前端基础",
@@ -869,7 +869,7 @@
       101,
       103
      ],
-     "done": 1,
+     "done": 2,
      "count": 3,
      "lessons": [
       {
@@ -883,8 +883,8 @@
        "n": 102,
        "title": "事务管理-Spring事务管理-介绍",
        "duration": "15:52",
-       "done": false,
-       "date": null
+       "done": true,
+       "date": "2026-12-17"
       },
       {
        "n": 103,
@@ -1698,6 +1698,12 @@
   }
  ],
  "days": [
+  {
+   "date": "2026-12-17",
+   "lessons": [
+    102
+   ]
+  },
   {
    "date": "2026-12-15",
    "lessons": [
