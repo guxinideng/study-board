@@ -2,10 +2,10 @@
  "course": "黑马程序员新版 JavaWeb + AI",
  "updated": "2026-12-24",
  "total": 200,
- "done": 103,
+ "done": 108,
  "weeklyGoal": 21,
- "thisWeek": 0,
- "next": 104,
+ "thisWeek": 5,
+ "next": 109,
  "phases": [
   {
    "name": "前端基础",
@@ -901,43 +901,43 @@
       104,
       109
      ],
-     "done": 0,
+     "done": 5,
      "count": 6,
      "lessons": [
       {
        "n": 104,
        "title": "文件上传-介绍",
        "duration": "26:05",
-       "done": false,
-       "date": null
+       "done": true,
+       "date": "2026-12-24"
       },
       {
        "n": 105,
        "title": "文件上传-本地存储",
        "duration": "19:48",
-       "done": false,
-       "date": null
+       "done": true,
+       "date": "2026-12-24"
       },
       {
        "n": 106,
        "title": "文件上传-阿里云OSS-准备工作",
        "duration": "26:26",
-       "done": false,
-       "date": null
+       "done": true,
+       "date": "2026-12-24"
       },
       {
        "n": 107,
        "title": "文件上传-阿里云OSS-入门程序",
        "duration": "15:51",
-       "done": false,
-       "date": null
+       "done": true,
+       "date": "2026-12-24"
       },
       {
        "n": 108,
        "title": "文件上传-阿里云OSS-案例集成",
        "duration": "21:18",
-       "done": false,
-       "date": null
+       "done": true,
+       "date": "2026-12-24"
       },
       {
        "n": 109,
@@ -1698,6 +1698,16 @@
   }
  ],
  "days": [
+  {
+   "date": "2026-12-24",
+   "lessons": [
+    104,
+    105,
+    106,
+    107,
+    108
+   ]
+  },
   {
    "date": "2026-12-17",
    "lessons": [
