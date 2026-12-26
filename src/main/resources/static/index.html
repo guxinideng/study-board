@@ -1648,7 +1648,26 @@ function undoLast(){
 $("toastUndo").onclick = () => undoLast();
 ["mouseenter","focusin"].forEach(t => $("toast").addEventListener(t, () => clearTimeout(toastTimer)));
 ["mouseleave","focusout"].forEach(t => $("toast").addEventListener(t, armToast));
-function checkIn(n){ const t=today(); mark(n,t); toast(`第 ${n} 节已打卡 · ${cn(t)}`, ()=>unmark(n)); }
+// 打完卡把网页标题换成「✓ 22:08 本周还剩 3 节 · Javaweb 打卡板」，电脑上的桌宠小克看得见标题，会撒花、举数字牌。
+// 等 4 秒，连着打几节只算一次；期间撤销了的不算。网页露着面满 6 秒才换回来，切走了就多等一会儿，最多 2 分钟
+const TITLE = document.title;
+let cheerNs = new Set(), cheerTimer = null, cheerShow = null;
+function cheer(n){ cheerNs.add(n); clearTimeout(cheerTimer); cheerTimer = setTimeout(showCheer, 4000); }
+function showCheer(){
+  const ns = [...cheerNs].filter(n => done.has(n)); cheerNs = new Set();
+  if (!ns.length) return;
+  const left = goal - stats().week;
+  const whole = ns.map(n => moduleOf(n).m).find(m => { for (let i=m[1];i<=m[2];i++) if (!done.has(i)) return false; return true; });
+  const at = new Date().toLocaleTimeString("en-GB", {timeZone:"Asia/Shanghai", hour:"2-digit", minute:"2-digit"});
+  document.title = `✓ ${at} ${left > 0 ? `本周还剩 ${left} 节` : "本周目标完成"}${whole ? ` 学完「${whole[0]}」` : ""} · ${TITLE}`;
+  let seen = 0, all = 0;
+  clearInterval(cheerShow);
+  cheerShow = setInterval(() => {
+    all++; if (document.visibilityState === "visible") seen++;
+    if (seen >= 6 || all >= 120){ clearInterval(cheerShow); document.title = TITLE; }
+  }, 1000);
+}
+function checkIn(n){ const t=today(); mark(n,t); cheer(n); toast(`第 ${n} 节已打卡 · ${cn(t)}`, ()=>unmark(n)); }
 function onCell(n){ openSheet(n); }
 // 列表里点小方框：直接打卡或取消，不弹详情
 function toggleDone(n){
@@ -2195,7 +2214,7 @@ function openSheet(n, auto){
     if (d){
       di.onchange = () => { const v = di.value, old = (done.get(n)||{}).date; if (!v || v===old || v>today()){ di.value = old || today(); paint(di.value); return; } paint(v); mark(n, v); toast(`第 ${n} 节改到 ${cn(v)}`, ()=>{ if (old) mark(n, old); }); };
       mk("取消打卡","danger",()=>{ const keep = done.get(n); unmark(n); after(); toast(`第 ${n} 节已取消打卡`, ()=>mark(n, keep && keep.date)); });
-    } else { di.onchange = () => { if (!di.value || di.value>today()) di.value = today(); paint(di.value); }; mk("打卡","",()=>{ const t = di.value||today(); mark(n, t); after(); toast(`第 ${n} 节已打卡 · ${cn(t)}`, ()=>unmark(n)); }); }
+    } else { di.onchange = () => { if (!di.value || di.value>today()) di.value = today(); paint(di.value); }; mk("打卡","",()=>{ const t = di.value||today(); mark(n, t); cheer(n); after(); toast(`第 ${n} 节已打卡 · ${cn(t)}`, ()=>unmark(n)); }); }
   }
   showSheet(auto);
 }
