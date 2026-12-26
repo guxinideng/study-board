@@ -1,11 +1,11 @@
 {
  "course": "黑马程序员新版 JavaWeb + AI",
- "updated": "2026-12-25",
+ "updated": "2026-12-26",
  "total": 200,
- "done": 108,
+ "done": 109,
  "weeklyGoal": 21,
- "thisWeek": 5,
- "next": 109,
+ "thisWeek": 6,
+ "next": 110,
  "phases": [
   {
    "name": "前端基础",
@@ -901,7 +901,7 @@
       104,
       109
      ],
-     "done": 5,
+     "done": 6,
      "count": 6,
      "lessons": [
       {
@@ -943,8 +943,8 @@
        "n": 109,
        "title": "文件上传-阿里云OSS-程序优化(@Value&@ConfigurationProperties)",
        "duration": "21:18",
-       "done": false,
-       "date": null
+       "done": true,
+       "date": "2026-12-26"
       }
      ]
     },
@@ -1698,6 +1698,12 @@
   }
  ],
  "days": [
+  {
+   "date": "2026-12-26",
+   "lessons": [
+    109
+   ]
+  },
   {
    "date": "2026-12-24",
    "lessons": [
